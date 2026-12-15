@@ -57,9 +57,13 @@ One file, `entries/<id>.json`:
       "asset": "com.hyperxtalk.widget.popover.lce",
       "label": "Popover widget",
       "kind": "extension",
+      "role": "install",
       "size": 35875,
       "sha256": "eb81efcb..."
     }
+  ],
+  "history": [
+    { "version": "0.3.1", "ref": "v0.3.1", "files": [ ... ] }
   ]
 }
 ```
@@ -70,13 +74,49 @@ One file, `entries/<id>.json`:
 | `summary` | One line, 160 characters at most. |
 | `type` | `widget`, `library`, `script-library`, `plugin` or `stack`. |
 | `ref` | The release tag the files come from, or a full commit id. |
-| `files` | Each has `asset` (a file of that release) or `path` (a file in the repository at that commit), a `kind` (`extension`, `script`, `stack`, `archive`, `other`) and its `sha256`. May be empty for a project that is several files working together: the page then links to the repository. |
+| `files` | Each has `asset` (a file of that release) or `path` (a file in the repository at that commit), a `kind` (`extension`, `script`, `stack`, `archive`, `other`), a `role` (below) and its `sha256`. May be empty for a project that is several files working together: the page then links to the repository. |
+| `package` | Optional. The project's reverse-DNS name, such as `com.example.library.mylib`. Needed when the files install together as one folder (below). |
+| `history` | Optional. Earlier versions, newest first. Each has `version`, `ref`, `files` and optionally `minEngine`, written as in the entry itself. |
 | `platforms` | Optional. Only those the author has tested: `mac`, `windows`, `linux`, `ios`, `android`, `web`, `server`. |
 | `minEngine`, `tags`, `screenshot`, `install` | Optional. `install` replaces the standard install note. |
 
-An entry always points at one fixed version: a release tag, or a commit. A new
-version is a pull request that changes `version`, `ref` and the checksums
-(`registry.py new OWNER/REPO --print` writes them out).
+### What each file is for
+
+Every file has a `role`, so a program that installs an entry knows what to do
+with it:
+
+| `role` | |
+|---|---|
+| `install` | Part of the project. Installed. |
+| `optional` | Installable, but only if the user asks for it (a compatibility layer, say). |
+| `demo` | An example to open and try. Not installed. |
+| `source` | Source code for a built file. Not installed. |
+| `other` | Anything else worth offering as a download. |
+
+How an `install` or `optional` file is installed follows from its `kind`:
+
+- `extension` (a `.lce`): through the extension manager.
+- `script`: as a library, or as a plugin when the entry's `type` is `plugin`.
+- `stack`, in an entry of type `stack`: downloaded and opened.
+
+If the entry has a `package` name, its `script` and `other` files are instead
+kept together in one folder, `<package>.<version>`, in the user's extensions
+folder. That is how a script with a `manifest.xml` beside it is installed. An
+`other` file can only be installed this way, and an `archive` never is: list
+the files inside it.
+
+### Versions
+
+An entry points at one fixed version: a release tag, or a commit. Earlier
+versions it has had stay available under `history`. To move an entry to a new
+version:
+
+    python3 tools/registry.py update ID
+
+That reads the newest release, records the checksums, and moves the version
+the entry had into `history`. For an entry whose files come from the
+repository and not a release, it uses the newest commit and needs
+`--version`. Send the result as a pull request.
 
 ## What review means
 
@@ -93,7 +133,7 @@ still has the recorded checksum.
 ## `index.json`
 
     {
-      "schema": 1,
+      "schema": 2,
       "generated": "2026-12-15T10:00:00Z",
       "registry": "OWNER/REPO",
       "entries": [ ... ]
@@ -101,7 +141,20 @@ still has the recorded checksum.
 
 Each entry is as above, plus `url` (the repository), `readme` (the path of its
 rendered README on the site, or null), and for each file a `name` and a
-download `url`. A program that installs a file should check its `sha256`.
+download `url`; the files under `history` have them too. A program that
+installs a file should check its `sha256`, and should refuse a `schema` number
+it does not know.
+
+## In the IDE (prototype)
+
+`ide/hxtGallery.hyperxtalkscript` is a stack that shows the gallery inside
+HyperXTalk and installs from it. Open it with `go stack "<path>"`. It shows
+the same page in a browser widget; hosted that way, the page adds Install,
+Update, Uninstall and Open demo buttons.
+
+The page only ever passes an entry's id. The stack reads `index.json` itself,
+asks before installing, downloads from GitHub only, and checks each file's
+`sha256`. To try it against a local build: `galleryLoad "http://localhost:8000/"`.
 
 ## Build it locally
 

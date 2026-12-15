@@ -24,6 +24,7 @@
     {
       "asset": "com.hyperxtalk.library.pdf.lce",
       "kind": "extension",
+      "role": "install",
       "size": 11269477,
       "sha256": "00bfa2b7cfaf5f6b8d57c692a1d322ebe65ffecee3305195bc663b9bab33e656",
       "label": "PDF library"
@@ -31,6 +32,7 @@
     {
       "asset": "com.hyperxtalk.widget.pdfviewer.lce",
       "kind": "extension",
+      "role": "install",
       "size": 11288775,
       "sha256": "b356344c8497f0a3b86930f21663ea525fb2111524dd107e8ab44b8cfcfb4943",
       "label": "PDF Viewer widget"

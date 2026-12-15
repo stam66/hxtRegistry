@@ -71,7 +71,8 @@ They will say why.
 
 An entry points at one fixed version. To list a new one, open a pull request
 (or a new submission issue) with the new version. It gets the same checks,
-and a lighter review.
+and a lighter review. The version it replaces stays listed as an earlier
+version.
 
 ## When an entry is removed
 

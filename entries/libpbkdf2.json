@@ -24,6 +24,7 @@
     {
       "path": "libPBKDF2.livecodescript",
       "kind": "script",
+      "role": "install",
       "size": 17591,
       "sha256": "e38893a20836bf3af567dbfd362e4ddcc16d6bf965b3da77572cec50edf37373",
       "label": "PBKDF2 library"

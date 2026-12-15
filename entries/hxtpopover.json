@@ -21,6 +21,7 @@
     {
       "asset": "com.hyperxtalk.widget.popover.lce",
       "kind": "extension",
+      "role": "install",
       "size": 35875,
       "sha256": "eb81efcb250e18281c6d67ad1fc5be22735e6d00f08159247f34499f01f836af",
       "label": "Popover widget"

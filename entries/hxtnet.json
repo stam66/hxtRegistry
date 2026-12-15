@@ -27,6 +27,7 @@
     {
       "asset": "com.hyperxtalk.library.net.lce",
       "kind": "extension",
+      "role": "install",
       "size": 4648140,
       "sha256": "aae58dfb08665673cbf09aca884bc9d945ca68dbe97d1be49bcc8ed45815872e",
       "label": "hxtNet library"
@@ -34,9 +35,34 @@
     {
       "asset": "tsnet.hyperxtalkscript",
       "kind": "script",
+      "role": "optional",
       "size": 51021,
       "sha256": "294b3103635c4a19f11066ecb768f51e61411266921e3af88e45dec3329d2ffe",
       "label": "tsNet compatibility library"
+    }
+  ],
+  "history": [
+    {
+      "version": "0.3.4",
+      "ref": "v0.3.4",
+      "files": [
+        {
+          "asset": "com.hyperxtalk.library.net.lce",
+          "kind": "extension",
+          "role": "install",
+          "size": 4625096,
+          "sha256": "d3a161c39a4c60f9ba3fc22a024ff2a6258373361526e00679432196b26c172b",
+          "label": "hxtNet library"
+        },
+        {
+          "asset": "tsnet.hyperxtalkscript",
+          "kind": "script",
+          "role": "optional",
+          "size": 26135,
+          "sha256": "ac2d2e04c3102e2f2d58a6604f6fdfcc6bac58f28583912a1f5e73e8cd32873a",
+          "label": "tsNet compatibility library"
+        }
+      ]
     }
   ]
 }

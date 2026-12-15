@@ -1,0 +1,556 @@
+script "hxtGallery"
+/*
+HyperXTalk Gallery, in the IDE.
+
+A window around the gallery website. The page is the same one the public site
+serves; this stack shows it in a browser widget and does the installing.
+
+What the page may ask for is narrow on purpose. It passes an entry's id and
+nothing else. This stack fetches index.json itself, looks the id up there,
+asks the user, downloads only from GitHub, and checks every file against the
+checksum in the index before it is used.
+
+Open it with:   go stack "<path to this file>"
+or put it in the user Plugins folder.
+
+Prototype. What it installs:
+   extension files (.lce)   through the IDE's extension manager
+   script files             into the user Libraries folder, and loaded
+   an entry with a package  its files together in one folder in the user
+                            Extensions folder (loaded at the next start-up)
+*/
+
+constant kGalleryURL = "https://stam66.github.io/hxtRegistry/"
+constant kBrowser = "gallery"
+
+local sURL        -- the gallery this window shows, with a trailing slash
+local sEntries    -- index.json's entries, keyed by id
+local sBusy       -- the id being installed or removed, or empty
+local sJob        -- the install in progress
+local sDemo       -- the demo being fetched
+local sQuiet      -- tests only: no dialogs
+local sLastMessage
+
+-- ---------------------------------------------------------------------------
+-- Window
+
+on preOpenStack
+   set the title of me to "HyperXTalk Gallery"
+   set the resizable of me to true
+   set the destroyStack of me to true
+   if the width of me < 600 then
+      set the width of me to 1120
+      set the height of me to 760
+   end if
+   set the minWidth of me to 480
+   set the minHeight of me to 360
+   set the loc of me to the screenLoc
+   galleryBuild
+   -- a script-only stack opens hidden in the IDE
+   set the visible of me to true
+end preOpenStack
+
+on openStack
+   if sURL is empty then galleryLoad
+end openStack
+
+on resizeStack pWidth, pHeight
+   if there is a widget kBrowser of me then
+      set the rect of widget kBrowser of me to 0, 0, pWidth, pHeight
+   end if
+   pass resizeStack
+end resizeStack
+
+command galleryBuild
+   lock screen
+   if there is no widget kBrowser of me then
+      local tDefault
+      put the defaultStack into tDefault
+      set the defaultStack to the short name of me
+      create widget kBrowser as "com.livecode.widget.browser"
+      set the defaultStack to tDefault
+   end if
+   set the rect of widget kBrowser of me to 0, 0, the width of me, the height of me
+   set the javascriptHandlers of widget kBrowser of me to \
+         "galleryInstall" & return & "galleryUninstall" & return & \
+         "galleryOpenDemo" & return & "galleryOpenLink"
+   unlock screen
+end galleryBuild
+
+-- Show a gallery. With no URL, the public one.
+command galleryLoad pURL
+   if pURL is empty then put kGalleryURL into pURL
+   if the last char of pURL is not "/" then put "/" after pURL
+   put pURL into sURL
+   put empty into sEntries
+   set the url of widget kBrowser of me to sURL
+end galleryLoad
+
+on browserDocumentLoadComplete pURL
+   if sURL is empty or not (pURL begins with sURL) then exit browserDocumentLoadComplete
+   load URL (sURL & "index.json") with message "galleryIndexLoaded"
+end browserDocumentLoadComplete
+
+on galleryIndexLoaded pURL, pStatus
+   local tRaw, tIndex, tEntry
+   if pStatus is "cached" then put URL pURL into tRaw
+   unload URL pURL
+   if tRaw is not empty then put JsonImport(textDecode(tRaw, "UTF-8")) into tIndex
+   if tIndex is not an array or tIndex["schema"] is not 2 then
+      -- an older or unreadable list: the page still browses, with no Install buttons
+      put "The gallery's list could not be read, so nothing can be installed from this window." into sLastMessage
+      exit galleryIndexLoaded
+   end if
+   put empty into sEntries
+   repeat for each element tEntry in tIndex["entries"]
+      put tEntry into sEntries[tEntry["id"]]
+   end repeat
+   galleryTellPage
+end galleryIndexLoaded
+
+-- Tell the page what is installed, so it can draw its buttons.
+command galleryTellPage
+   local tReceipts, tID, tList, tJSON
+   put galleryReceipts() into tReceipts
+   repeat for each key tID in tReceipts
+      put jsonText(tID) & ":" & jsonText(tReceipts[tID]["version"]) & comma after tList
+   end repeat
+   delete the last char of tList
+   put "{" & quote & "platform" & quote & ":" & jsonText(galleryPlatform()) & comma & \
+         quote & "engine" & quote & ":" & jsonText(the version) & comma & \
+         quote & "busy" & quote & ":" & jsonText(sBusy) & comma & \
+         quote & "installed" & quote & ":{" & tList & "}}" into tJSON
+   if there is a widget kBrowser of me then
+      do "window.hxtGalleryHost && window.hxtGalleryHost(" & tJSON & ")" in widget kBrowser of me
+   end if
+end galleryTellPage
+
+-- ---------------------------------------------------------------------------
+-- What the page can ask for. Each is deferred, so no dialog opens from inside
+-- the browser's own call.
+
+on galleryInstall pID
+   send "galleryInstallBegin pID" to me in 0 milliseconds
+end galleryInstall
+
+on galleryUninstall pID
+   send "galleryUninstallBegin pID" to me in 0 milliseconds
+end galleryUninstall
+
+on galleryOpenDemo pID, pName
+   send "galleryOpenDemoBegin pID, pName" to me in 0 milliseconds
+end galleryOpenDemo
+
+on galleryOpenLink pURL
+   if pURL begins with "https://" and the number of lines of pURL is 1 then
+      launch url pURL
+   end if
+end galleryOpenLink
+
+-- ---------------------------------------------------------------------------
+-- Install
+
+command galleryInstallBegin pID
+   local tEntry, tFile, tWanted, tOptional, tList, tText, tAnswer, i
+   if sBusy is not empty then exit galleryInstallBegin
+   put galleryEntry(pID) into tEntry
+   if tEntry is not an array then
+      gallerySay "That entry is not in the gallery's list."
+      exit galleryInstallBegin
+   end if
+   repeat with i = 1 to the number of elements of tEntry["files"]
+      put tEntry["files"][i] into tFile
+      if tFile["role"] is "install" then
+         put tFile into tWanted[the number of elements of tWanted + 1]
+         put "   " & tFile["name"] & return after tList
+      else if tFile["role"] is "optional" then
+         put tFile into tOptional[the number of elements of tOptional + 1]
+      end if
+   end repeat
+   if tWanted is not an array then
+      gallerySay "That entry has no files to install."
+      exit galleryInstallBegin
+   end if
+
+   put "Install" && tEntry["name"] && tEntry["version"] & "?" & return & return & \
+         "By" && tEntry["author"]["name"] & ", from github.com/" & tEntry["repo"] & return & return & tList into tText
+   if tEntry["platforms"] is an array and galleryPlatform() is not among the lines of galleryList(tEntry["platforms"]) then
+      put return & "It is not listed as tested on this platform." & return after tText
+   end if
+   put return & "Entries are reviewed before they are listed, not audited. Extensions and scripts run code." after tText
+   if sQuiet then
+      put "Install" into tAnswer
+   else if tOptional is an array then
+      answer question tText with "Cancel" or "Install with extras" or "Install"
+      put it into tAnswer
+   else
+      answer question tText with "Cancel" or "Install"
+      put it into tAnswer
+   end if
+   if tAnswer is "Cancel" then exit galleryInstallBegin
+   if tAnswer is "Install with extras" then
+      repeat with i = 1 to the number of elements of tOptional
+         put tOptional[i] into tWanted[the number of elements of tWanted + 1]
+      end repeat
+   end if
+
+   -- an update replaces what is there
+   local tReceipts
+   put galleryReceipts() into tReceipts
+   if tReceipts[pID] is an array then
+      galleryRemove pID
+      if the result is not empty then
+         gallerySay the result
+         exit galleryInstallBegin
+      end if
+   end if
+
+   put empty into sJob
+   put tEntry into sJob["entry"]
+   put tWanted into sJob["files"]
+   put 0 into sJob["index"]
+   put pID into sBusy
+   galleryTellPage
+   galleryNextFile
+end galleryInstallBegin
+
+command galleryNextFile
+   local tFile
+   add 1 to sJob["index"]
+   if sJob["index"] > the number of elements of sJob["files"] then
+      galleryInstallDone empty
+      exit galleryNextFile
+   end if
+   put sJob["files"][sJob["index"]] into tFile
+   if not galleryTrustedURL(tFile["url"]) then
+      galleryInstallDone tFile["name"] && "is not hosted on GitHub."
+      exit galleryNextFile
+   end if
+   unload URL tFile["url"]
+   load URL tFile["url"] with message "galleryFileLoaded"
+end galleryNextFile
+
+on galleryFileLoaded pURL, pStatus
+   local tFile, tData, tError, tThrown
+   if sJob is not an array then exit galleryFileLoaded
+   put sJob["files"][sJob["index"]] into tFile
+   if pURL is not tFile["url"] then exit galleryFileLoaded
+   if pStatus is "cached" then put URL pURL into tData
+   unload URL pURL
+   if pStatus is not "cached" or tData is empty then
+      galleryInstallDone tFile["name"] && "could not be downloaded (" & pStatus & ")."
+      exit galleryFileLoaded
+   end if
+   if sha256Hex(tData) is not tFile["sha256"] then
+      galleryInstallDone tFile["name"] && "does not match its checksum in the gallery, so it was not installed."
+      exit galleryFileLoaded
+   end if
+   try
+      galleryInstallFile sJob["entry"], tFile, tData
+      put the result into tError
+   catch tThrown
+      put tFile["name"] & ":" && line 1 of tThrown into tError
+   end try
+   if tError is not empty then
+      galleryInstallDone tError
+   else
+      galleryNextFile
+   end if
+end galleryFileLoaded
+
+-- Put one checked file where it belongs and note it in the job's receipt.
+-- Returns empty, or what went wrong.
+command galleryInstallFile pEntry, pFile, pData
+   local tItem, tFolder, tPath, tManifest, tError
+   put pFile["name"] into tItem["file"]
+   if pFile["name"] contains "/" or pFile["name"] begins with "." then return "Bad file name:" && pFile["name"]
+
+   if pFile["kind"] is "extension" then
+      -- the extension manager reads the package from the Extensions folder
+      put revEnvironmentUserExtensionsPath() into tFolder
+      galleryEnsureFolder tFolder
+      put tFolder & "/gallery-" & the milliseconds & ".lce" into tPath
+      put pData into URL ("binfile:" & tPath)
+      extensionValidateLCEPackage tPath, tManifest
+      put the result into tError
+      if tError is not empty then
+         delete file tPath
+         return pFile["name"] && "is not a usable extension:" && tError
+      end if
+      revIDEExtensionInstall tPath
+      delete file tPath
+      if there is no folder (tFolder & "/" & tManifest["name"] & "." & tManifest["version"]) then
+         return "The extension manager did not install" && pFile["name"] & "."
+      end if
+      put "extension" into tItem["how"]
+      put tManifest["name"] into tItem["name"]
+
+   else if pEntry["package"] is not empty and pFile["kind"] is among the items of "script,other" then
+      -- files that belong together: one folder, found by the IDE at start-up
+      put revEnvironmentUserExtensionsPath() & "/" & pEntry["package"] & "." & pEntry["version"] into tFolder
+      galleryEnsureFolder tFolder
+      put pData into URL ("binfile:" & tFolder & "/" & pFile["name"])
+      if the result is not empty then return "Could not write" && pFile["name"] & ":" && the result
+      put "folder" into tItem["how"]
+      put tFolder into tItem["path"]
+      put true into sJob["restart"]
+
+   else if pFile["kind"] is "script" and pEntry["type"] is "plugin" then
+      put revEnvironmentUserPluginsPath() into tFolder
+      galleryEnsureFolder tFolder
+      put tFolder & "/" & pFile["name"] into tPath
+      put pData into URL ("binfile:" & tPath)
+      if the result is not empty then return "Could not write" && pFile["name"] & ":" && the result
+      revIDEUpdatePlugins
+      put "file" into tItem["how"]
+      put tPath into tItem["path"]
+
+   else if pFile["kind"] is "script" then
+      -- one folder per file, as the IDE's own loader expects
+      put revEnvironmentUserLibraries() & "/" & pEntry["id"] into tFolder
+      if sJob["libraries"] > 0 then put "-" & (sJob["libraries"] + 1) after tFolder
+      add 1 to sJob["libraries"]
+      galleryEnsureFolder tFolder
+      put tFolder & "/" & pFile["name"] into tPath
+      put pData into URL ("binfile:" & tPath)
+      if the result is not empty then return "Could not write" && pFile["name"] & ":" && the result
+      put "library" into tItem["how"]
+      put tFolder into tItem["path"]
+      put tPath into tItem["script"]
+      -- noted before loading, so a script that fails to load is still removed
+      put tItem into sJob["items"][the number of elements of sJob["items"] + 1]
+      start using stack tPath
+      return empty
+
+   else
+      return pFile["name"] && "is a kind of file this window cannot install yet (" & pFile["kind"] & ")."
+   end if
+
+   put tItem into sJob["items"][the number of elements of sJob["items"] + 1]
+   return empty
+end galleryInstallFile
+
+command galleryInstallDone pError
+   local tReceipts, tID, tEntry, tRestart
+   put sJob["entry"] into tEntry
+   put tEntry["id"] into tID
+   put sJob["restart"] into tRestart
+   if pError is empty then
+      put galleryReceipts() into tReceipts
+      put tEntry["version"] into tReceipts[tID]["version"]
+      put sJob["items"] into tReceipts[tID]["items"]
+      gallerySaveReceipts tReceipts
+   else
+      -- leave nothing half installed
+      galleryRemoveItems sJob["items"]
+   end if
+   put empty into sJob
+   put empty into sBusy
+   galleryTellPage
+   if pError is not empty then
+      gallerySay tEntry["name"] && "was not installed." & return & return & pError
+   else if tRestart then
+      gallerySay tEntry["name"] && tEntry["version"] && "is installed. It will load the next time HyperXTalk starts."
+   else
+      put tEntry["name"] && tEntry["version"] && "is installed." into sLastMessage
+   end if
+end galleryInstallDone
+
+-- ---------------------------------------------------------------------------
+-- Uninstall
+
+command galleryUninstallBegin pID
+   local tReceipts, tName
+   if sBusy is not empty then exit galleryUninstallBegin
+   put galleryReceipts() into tReceipts
+   if tReceipts[pID] is not an array then exit galleryUninstallBegin
+   put pID into tName
+   if sEntries[pID]["name"] is not empty then put sEntries[pID]["name"] into tName
+   if not sQuiet then
+      answer question "Uninstall" && tName & "?" with "Cancel" or "Uninstall"
+      if it is "Cancel" then exit galleryUninstallBegin
+   end if
+   put pID into sBusy
+   galleryTellPage
+   galleryRemove pID
+   put the result into sLastMessage
+   put empty into sBusy
+   galleryTellPage
+   if sLastMessage is not empty then gallerySay sLastMessage
+end galleryUninstallBegin
+
+command galleryRemove pID
+   local tReceipts, tError
+   put galleryReceipts() into tReceipts
+   galleryRemoveItems tReceipts[pID]["items"]
+   put the result into tError
+   delete variable tReceipts[pID]
+   gallerySaveReceipts tReceipts
+   return tError
+end galleryRemove
+
+command galleryRemoveItems pItems
+   local tItem, tError, tIgnored, i
+   repeat with i = the number of elements of pItems down to 1
+      put pItems[i] into tItem
+      switch tItem["how"]
+         case "extension"
+            revIDEExtensionUninstall tItem["name"]
+            break
+         case "library"
+            try
+               stop using stack tItem["script"]
+               delete stack tItem["script"]
+            catch tIgnored
+            end try
+            if there is a folder tItem["path"] then revDeleteFolder tItem["path"]
+            if there is a folder tItem["path"] then put "Could not remove" && tItem["path"] into tError
+            break
+         case "folder"
+            if there is a folder tItem["path"] then revDeleteFolder tItem["path"]
+            if there is a folder tItem["path"] then put "Could not remove" && tItem["path"] into tError
+            break
+         case "file"
+            if there is a file tItem["path"] then delete file tItem["path"]
+            revIDEUpdatePlugins
+            break
+      end switch
+   end repeat
+   return tError
+end galleryRemoveItems
+
+-- ---------------------------------------------------------------------------
+-- Demos: fetched, checked, and opened. Nothing is installed.
+
+command galleryOpenDemoBegin pID, pName
+   local tEntry, tFile, i
+   put galleryEntry(pID) into tEntry
+   if tEntry is not an array then exit galleryOpenDemoBegin
+   repeat with i = 1 to the number of elements of tEntry["files"]
+      put tEntry["files"][i] into tFile
+      if tFile["name"] is pName and tFile["role"] is "demo" and galleryTrustedURL(tFile["url"]) then
+         put tFile into sDemo
+         put pID into sDemo["id"]
+         unload URL tFile["url"]
+         load URL tFile["url"] with message "galleryDemoLoaded"
+         exit galleryOpenDemoBegin
+      end if
+   end repeat
+end galleryOpenDemoBegin
+
+on galleryDemoLoaded pURL, pStatus
+   local tData, tFolder, tPath
+   if sDemo is not an array or pURL is not sDemo["url"] then exit galleryDemoLoaded
+   if pStatus is "cached" then put URL pURL into tData
+   unload URL pURL
+   if tData is empty or sha256Hex(tData) is not sDemo["sha256"] or sDemo["name"] contains "/" then
+      gallerySay sDemo["name"] && "could not be downloaded, or does not match its checksum."
+      exit galleryDemoLoaded
+   end if
+   put specialFolderPath("temporary") & "/hxtGallery" into tFolder
+   galleryEnsureFolder tFolder
+   put tFolder & "/" & sDemo["id"] into tFolder
+   galleryEnsureFolder tFolder
+   put tFolder & "/" & sDemo["name"] into tPath
+   put tData into URL ("binfile:" & tPath)
+   put empty into sDemo
+   go stack tPath
+   set the loc of stack tPath to the screenLoc
+end galleryDemoLoaded
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+
+function galleryEntry pID
+   if pID is empty or the number of lines of pID > 1 then return empty
+   return sEntries[pID]
+end galleryEntry
+
+-- Files come from GitHub and nowhere else.
+function galleryTrustedURL pURL
+   if the number of lines of pURL is not 1 then return false
+   return pURL begins with "https://github.com/" or pURL begins with "https://raw.githubusercontent.com/"
+end galleryTrustedURL
+
+function galleryPlatform
+   switch the platform
+      case "MacOS"
+         return "mac"
+      case "Win32"
+         return "windows"
+      case "Linux"
+         return "linux"
+   end switch
+   return toLower(the platform)
+end galleryPlatform
+
+function galleryList pArray
+   local tList, tValue
+   repeat for each element tValue in pArray
+      put tValue & return after tList
+   end repeat
+   delete the last char of tList
+   return tList
+end galleryList
+
+function sha256Hex pData
+   local tHex
+   get binaryDecode("H*", messageDigest(pData, "SHA-256"), tHex)
+   return toLower(tHex)
+end sha256Hex
+
+function jsonText pText
+   replace "\" with "\\" in pText
+   replace quote with "\" & quote in pText
+   replace return with "\n" in pText
+   return quote & pText & quote
+end jsonText
+
+command galleryEnsureFolder pFolder
+   if there is no folder pFolder then create folder pFolder
+end galleryEnsureFolder
+
+-- What this window has installed: id -> version and the items to remove.
+function galleryReceiptsFile
+   return revEnvironmentUserLibraries() & "/.hxtgallery/installed"
+end galleryReceiptsFile
+
+function galleryReceipts
+   local tData
+   if there is no file galleryReceiptsFile() then return empty
+   put URL ("binfile:" & galleryReceiptsFile()) into tData
+   if tData is empty then return empty
+   return arrayDecode(tData)
+end galleryReceipts
+
+command gallerySaveReceipts pReceipts
+   galleryEnsureFolder revEnvironmentUserLibraries()
+   galleryEnsureFolder revEnvironmentUserLibraries() & "/.hxtgallery"
+   if pReceipts is an array then
+      put arrayEncode(pReceipts) into URL ("binfile:" & galleryReceiptsFile())
+   else
+      delete file galleryReceiptsFile()
+   end if
+end gallerySaveReceipts
+
+command gallerySay pText
+   put pText into sLastMessage
+   if not sQuiet then answer pText
+end gallerySay
+
+-- Tests: no dialogs, and a way to read what would have been said.
+command gallerySetQuiet pQuiet
+   put pQuiet into sQuiet
+end gallerySetQuiet
+
+function galleryLastMessage
+   return sLastMessage
+end galleryLastMessage
+
+function galleryBusy
+   return sBusy
+end galleryBusy
+
+function galleryReady
+   return sEntries is an array
+end galleryReady

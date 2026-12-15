@@ -27,6 +27,7 @@
     {
       "asset": "com.hyperxtalk.widget.scene.lce",
       "kind": "extension",
+      "role": "install",
       "size": 568461,
       "sha256": "6fbbd43280002b68e4159869eef9023eb17adcab8564081e161aa795415fa2f6",
       "label": "3D Scene widget"
@@ -34,6 +35,7 @@
     {
       "asset": "SceneDemo.hyperxtalk",
       "kind": "stack",
+      "role": "demo",
       "size": 17831,
       "sha256": "8ec47961d28c81b35292e74f7f14a715de522dec9787d0ea9dc6a3df3d72f1c7",
       "label": "Demo stack"
@@ -41,6 +43,7 @@
     {
       "asset": "com.hyperxtalk.widget.scene-source.zip",
       "kind": "archive",
+      "role": "source",
       "size": 563314,
       "sha256": "b0469191f812bc127251c6abe6097f1139c6aa9a5ca88e5f2d68f2d8599f87e2",
       "label": "Widget source"

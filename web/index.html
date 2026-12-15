@@ -101,6 +101,10 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; }
 .readme th, .readme td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; font-size: 13.5px; }
 .readme blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
 .readme a.anchor, .readme .zeroclipboard-container, .readme svg.octicon { display: none; }
+.idebox .btn { margin: 0 8px 8px 0; }
+.idebox .btn[disabled] { opacity: .6; cursor: default; }
+.idebox .state { font-weight: 600; margin-bottom: 10px; }
+.pill.on { background: var(--accent); color: var(--accent-ink); }
 footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; padding: 18px 0 30px; }
 </style>
 </head>
@@ -118,6 +122,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5
 "use strict";
 const TYPE_LABEL = { "widget": "Widget", "library": "Library", "script-library": "Script library", "plugin": "IDE plugin", "stack": "Stack" };
 const PLATFORM_LABEL = { mac: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android", web: "Web", server: "Server" };
+const ROLE_LABEL = { "optional": "Optional", "demo": "Demo", "source": "Source" };
 const INSTALL = {
   extension: "Download the .lce file. In the IDE open Tools > Extension Manager, click +, and choose the file.",
   script: "Download the script-only stack, keep it beside your own stack, and load it with:\n  start using stack \"<path to the file>\"",
@@ -125,6 +130,53 @@ const INSTALL = {
   archive: "Download and unpack the archive, then follow the documentation below."
 };
 const state = { data: null, q: "", type: "" };
+
+// Inside the HyperXTalk IDE this page is shown by a stack. Once the page has
+// loaded, and again whenever something is installed or removed, the stack calls
+// hxtGalleryHost({ platform, engine, busy, installed: { id: version } }). The
+// page then offers Install, and asks the stack to do it by entry id alone: the
+// stack looks the files up in its own copy of index.json. On the public site
+// nothing calls hxtGalleryHost, and the page is unchanged.
+let host = null, shown = null;
+function tell(handler, ...args) {
+  const b = window.liveCode || window.livecode || window.HyperXTalk;
+  if (b && typeof b[handler] === "function") b[handler](...args);
+}
+window.hxtGalleryHost = function (info) {
+  host = info;
+  const box = document.getElementById("idebox");
+  if (box && shown) box.replaceWith(ideBox(shown)); else route();
+};
+document.addEventListener("click", ev => {
+  const a = host && ev.target.closest && ev.target.closest("a[href]");
+  if (a && /^https?:$/.test(a.protocol) && a.origin !== location.origin) { ev.preventDefault(); tell("galleryOpenLink", a.href); }
+});
+function ideBox(e) {
+  if (!host) return el("div", { id: "idebox", hidden: "" });
+  const box = el("div", { class: "box idebox", id: "idebox" }, el("h3", null, "In your IDE"));
+  const files = e.files || [];
+  const have = (host.installed || {})[e.id];
+  const busy = host.busy === e.id;
+  const button = (label, handler, ghost, ...args) =>
+    el("button", { class: "btn" + (ghost ? " ghost" : ""), disabled: host.busy ? "" : null, onclick: () => tell(handler, e.id, ...args) }, label);
+  if (!files.some(f => f.role === "install")) {
+    box.append(el("div", { class: "install" }, "This one can't be installed from here. Get it from its repository."));
+  } else if (busy) {
+    box.append(el("div", { class: "state" }, "Working..."));
+  } else if (have) {
+    box.append(el("div", { class: "state" }, "Installed: version " + have));
+    if (have !== e.version) box.append(button("Update to " + e.version, "galleryInstall"));
+    box.append(button("Uninstall", "galleryUninstall", true));
+  } else {
+    box.append(button("Install " + e.version, "galleryInstall"));
+  }
+  for (const f of files) if (f.role === "demo" && (f.kind === "script" || f.kind === "stack"))
+    box.append(button("Open " + (f.label || f.name).toLowerCase(), "galleryOpenDemo", true, f.name));
+  const p = e.platforms || [];
+  if (p.length && host.platform && !p.includes(host.platform))
+    box.append(el("div", { class: "note" }, "Not listed as tested on " + (PLATFORM_LABEL[host.platform] || host.platform) + "."));
+  return box;
+}
 const app = document.getElementById("app");
 
 function el(tag, attrs, ...kids) {
@@ -165,6 +217,7 @@ function matches(e) {
 }
 
 function renderList() {
+  shown = null;
   document.title = "HyperXTalk Gallery";
   const entries = state.data.entries;
   const types = Object.keys(TYPE_LABEL).filter(t => entries.some(e => e.type === t));
@@ -179,7 +232,8 @@ function renderList() {
         el("div", { class: "body" },
           el("h2", null, e.name, el("span", { class: "ver" }, e.version)),
           el("p", null, e.summary),
-          el("div", { class: "meta" }, badge(e.type), el("span", null, "by " + e.author.name))))));
+          el("div", { class: "meta" }, badge(e.type), el("span", null, "by " + e.author.name),
+            host && (host.installed || {})[e.id] ? el("span", { class: "pill on" }, "Installed") : null)))));
     if (!hits.length) grid.append(el("div", { class: "empty" }, "Nothing matches that search."));
   }
   const q = el("input", { id: "q", type: "search", placeholder: "Search by name, author or tag", value: state.q, "aria-label": "Search",
@@ -194,10 +248,10 @@ function renderList() {
 }
 
 function renderDetail(e) {
+  shown = e;
   document.title = e.name + " - HyperXTalk Gallery";
   const files = e.files || [];
-  let kinds = [...new Set(files.map(f => f.kind))];
-  if (kinds.length > 1) kinds = kinds.filter(k => k !== "archive");
+  const kinds = [...new Set(files.filter(f => f.role === "install").map(f => f.kind))];
   const install = e.install || kinds.map(k => INSTALL[k]).filter(Boolean).join("\n\n");
   const readme = el("div", { class: "readme" }, el("p", { class: "note" }, e.readme ? "Loading documentation..." : "Documentation is in the repository."));
   if (e.readme) fetch(e.readme).then(r => r.ok ? r.text() : Promise.reject()).then(html => {
@@ -219,12 +273,19 @@ function renderDetail(e) {
   for (const f of files) {
     downloads.append(el("div", { class: "file" },
       el("a", { class: "name", href: f.url }, f.label || f.name),
-      el("div", { class: "sub" }, [f.label ? f.name : null, size(f.size)].filter(Boolean).join(" - ")),
+      el("div", { class: "sub" }, [ROLE_LABEL[f.role], f.label ? f.name : null, size(f.size)].filter(Boolean).join(" - ")),
       el("div", { class: "sha", title: "SHA-256 checksum: click to copy", onclick: ev => {
         if (navigator.clipboard) navigator.clipboard.writeText(f.sha256).then(() => { ev.target.textContent = "copied"; setTimeout(() => { ev.target.textContent = "sha256 " + f.sha256; }, 900); });
       } }, "sha256 " + f.sha256)));
   }
   if (!files.length) downloads.append(el("div", { class: "install" }, "This one is several files that work together. ", el("a", { href: e.url, target: "_blank", rel: "noopener noreferrer" }, "Get it from the repository"), "."));
+
+  const history = e.history || [];
+  const earlier = history.length ? el("div", { class: "box" }, el("h3", null, "Earlier versions"),
+    ...history.map(h => el("div", { class: "file" },
+      el("div", { class: "name" }, h.version),
+      el("div", { class: "sub" }, ...h.files.filter(f => f.role === "install" || f.role === "optional").flatMap((f, i) =>
+        [i ? ", " : "", el("a", { href: f.url }, f.name)]))))) : null;
 
   app.replaceChildren(el("div", { class: "detail" },
     el("a", { class: "back", href: "#/" }, "< All entries"),
@@ -236,8 +297,10 @@ function renderDetail(e) {
     el("div", { class: "cols" },
       el("div", { class: "box" }, readme),
       el("aside", null,
+        ideBox(e),
         downloads,
         install ? el("div", { class: "box" }, el("h3", null, "Install"), el("div", { class: "install" }, install)) : null,
+        earlier,
         el("div", { class: "box" }, el("h3", null, "Details"), facts,
           el("div", { class: "note" }, "Entries are reviewed before they are listed, not audited. Stacks and extensions run code: read what you install."))))));
   window.scrollTo(0, 0);

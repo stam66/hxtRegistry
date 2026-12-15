@@ -22,6 +22,7 @@
     {
       "path": "hxtsplitter.hyperxtalkscript",
       "kind": "script",
+      "role": "install",
       "size": 35844,
       "sha256": "66972fd57198f8c82a5e254f19ddd3d84e31137721d72e5642d429c9316d2461",
       "label": "Splitter behaviour"
@@ -29,6 +30,7 @@
     {
       "path": "demo.hyperxtalkscript",
       "kind": "script",
+      "role": "demo",
       "size": 3214,
       "sha256": "ced84fc565800f3977ee2dc283e3ccb47964faddf718fc3d51e9d96fbd28a87f",
       "label": "Demo"

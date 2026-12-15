@@ -22,6 +22,7 @@
     {
       "path": "hxtdatepicker.hyperxtalkscript",
       "kind": "script",
+      "role": "install",
       "size": 79085,
       "sha256": "2445da9290aa61cbe1f5d48b2eb95499ab43cb1ed0335c12c73a80f3c6cd8116",
       "label": "Date picker library"
@@ -29,6 +30,7 @@
     {
       "path": "demo.hyperxtalkscript",
       "kind": "script",
+      "role": "demo",
       "size": 4965,
       "sha256": "375e95d835261cf38e55599096aa57e553a7b39ae60539c8d54d3f481889ce18",
       "label": "Demo"

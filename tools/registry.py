@@ -4,6 +4,7 @@
     registry.py check [--remote]     validate entries/*.json
     registry.py build [--offline]    write site/ (index.json, gallery, READMEs)
     registry.py new OWNER/REPO [--type T] [--path FILE ...] [--print]
+    registry.py update ID [--version V]  move an entry to its newest version
     registry.py from-issue           draft an entry from a submission issue
 
 Standard library only. Set GITHUB_TOKEN to avoid the anonymous API rate limit.
@@ -26,10 +27,15 @@ ENTRIES = os.path.join(ROOT, "entries")
 WEB = os.path.join(ROOT, "web")
 SITE = os.path.join(ROOT, "site")
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 TYPES = ["widget", "library", "script-library", "plugin", "stack"]
 PLATFORMS = ["mac", "windows", "linux", "ios", "android", "web", "server"]
 KINDS = ["extension", "script", "stack", "archive", "other"]
+# What a file is for. An installer installs "install" files, offers "optional"
+# ones, and leaves the rest as downloads.
+ROLES = ["install", "optional", "demo", "source", "other"]
+INSTALLED = ("install", "optional")
+PACKAGE_RE = re.compile(r"^[a-z][a-z0-9]*(\.[a-z0-9][a-z0-9_-]*){2,}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -38,7 +44,9 @@ REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
 KNOWN_KEYS = {
     "id", "name", "summary", "type", "author", "repo", "license", "version",
     "ref", "platforms", "minEngine", "tags", "screenshot", "files", "install",
+    "package", "history",
 }
+HISTORY_KEYS = {"version", "ref", "files", "minEngine"}
 
 
 # ---------------------------------------------------------------- GitHub
@@ -79,10 +87,10 @@ def asset_url(repo, ref, name):
         repo, urllib.parse.quote(ref), urllib.parse.quote(name))
 
 
-def file_url(entry, f):
+def file_url(repo, ref, f):
     if "asset" in f:
-        return asset_url(entry["repo"], entry["ref"], f["asset"])
-    return raw_url(entry["repo"], entry["ref"], f["path"])
+        return asset_url(repo, ref, f["asset"])
+    return raw_url(repo, ref, f["path"])
 
 
 def file_name(f):
@@ -136,9 +144,7 @@ def validate(fn, e):
         p.append("license is required (an SPDX id such as MIT)")
     if not is_str(e.get("version"), 30):
         p.append("version is required")
-    ref = e.get("ref")
-    if not (isinstance(ref, str) and REF_RE.match(ref) and ".." not in ref):
-        p.append("ref is required: a release tag or a full commit id")
+    p += validate_ref(e.get("ref"))
     for key, allowed in (("platforms", PLATFORMS),):
         v = e.get(key, [])
         if not isinstance(v, list) or any(x not in allowed for x in v):
@@ -153,11 +159,46 @@ def validate(fn, e):
     s = e.get("screenshot")
     if s is not None and not (isinstance(s, str) and re.match(r"^https://[^\s\"'<>]+$", s)):
         p.append("screenshot must be an https URL")
-    files = e.get("files", [])
+    pkg = e.get("package")
+    if pkg is not None and not (isinstance(pkg, str) and PACKAGE_RE.match(pkg)):
+        p.append("package must be a reverse-DNS name such as com.example.library.mylib")
+    p += validate_files(e.get("files", []), e.get("ref"), pkg, "files")
+    history = e.get("history", [])
+    if not isinstance(history, list):
+        return p + ["history must be a list"]
+    versions = [e.get("version")]
+    for i, h in enumerate(history):
+        w = "history[%d]" % i
+        if not isinstance(h, dict):
+            p.append(w + " must be an object")
+            continue
+        for k in h:
+            if k not in HISTORY_KEYS:
+                p.append("%s: unknown key '%s'" % (w, k))
+        if not is_str(h.get("version"), 30):
+            p.append(w + " version is required")
+        elif h["version"] in versions:
+            p.append("%s: version %s is listed twice" % (w, h["version"]))
+        versions.append(h.get("version"))
+        if "minEngine" in h and not is_str(h["minEngine"], 30):
+            p.append(w + " minEngine must be text")
+        p += [w + " " + m for m in validate_ref(h.get("ref"))]
+        p += validate_files(h.get("files", []), h.get("ref"), pkg, w + ".files")
+    return p
+
+
+def validate_ref(ref):
+    if not (isinstance(ref, str) and REF_RE.match(ref) and ".." not in ref):
+        return ["ref is required: a release tag or a full commit id"]
+    return []
+
+
+def validate_files(files, ref, pkg, where):
+    p = []
     if not isinstance(files, list):
-        return p + ["files must be a list"]
+        return [where + " must be a list"]
     for i, f in enumerate(files):
-        w = "files[%d]" % i
+        w = "%s[%d]" % (where, i)
         if not isinstance(f, dict):
             p.append(w + " must be an object")
             continue
@@ -175,6 +216,13 @@ def validate(fn, e):
             p.append(w + " sha256 must be 64 lower-case hex digits")
         if f.get("kind") not in KINDS:
             p.append(w + " kind must be one of: " + ", ".join(KINDS))
+        if f.get("role") not in ROLES:
+            p.append(w + " role must be one of: " + ", ".join(ROLES))
+        elif f["role"] in INSTALLED:
+            if f.get("kind") == "archive":
+                p.append(w + " is an archive, which cannot be installed: list the files in it, or give it the role 'source' or 'other'")
+            if f.get("kind") == "other" and not pkg:
+                p.append(w + " can only be installed as part of a package folder: set 'package', or give it the role 'other'")
         if "size" in f and not (isinstance(f["size"], int) and f["size"] >= 0):
             p.append(w + " size must be a number of bytes")
         if "label" in f and not is_str(f["label"], 80):
@@ -195,32 +243,40 @@ def validate_remote(e, gh):
         p.append("repo is archived")
     if not info.get("license"):
         p.append("repo has no licence file GitHub recognises")
-    files = e.get("files", [])
+    p += check_version(e["repo"], e["ref"], e.get("files", []), gh)
+    for h in e.get("history", []):
+        p += ["version %s: %s" % (h["version"], m)
+              for m in check_version(e["repo"], h["ref"], h.get("files", []), gh)]
+    return p
+
+
+def check_version(repo, ref, files, gh):
+    p = []
     assets = {}
     if any("asset" in f for f in files):
         try:
-            rel = gh.api("/repos/%s/releases/tags/%s" % (e["repo"], urllib.parse.quote(e["ref"])))
+            rel = gh.api("/repos/%s/releases/tags/%s" % (repo, urllib.parse.quote(ref)))
             assets = {a["name"]: a for a in rel.get("assets", [])}
         except urllib.error.HTTPError as err:
-            p.append("release %s: HTTP %d" % (e["ref"], err.code))
+            p.append("release %s: HTTP %d" % (ref, err.code))
     else:
         try:
-            gh.api("/repos/%s/commits/%s" % (e["repo"], urllib.parse.quote(e["ref"])))
+            gh.api("/repos/%s/commits/%s" % (repo, urllib.parse.quote(ref)))
         except urllib.error.HTTPError as err:
-            p.append("ref %s: HTTP %d" % (e["ref"], err.code))
+            p.append("ref %s: HTTP %d" % (ref, err.code))
     for f in files:
         name = file_name(f)
         try:
             if "asset" in f:
                 a = assets.get(f["asset"])
                 if a is None:
-                    p.append("%s is not in release %s" % (name, e["ref"]))
+                    p.append("%s is not in release %s" % (name, ref))
                     continue
                 digest = (a.get("digest") or "").replace("sha256:", "")
                 if not digest:
                     digest = sha256_of_url(gh, a["browser_download_url"])
             else:
-                digest = hashlib.sha256(gh.raw(e["repo"], e["ref"], f["path"])).hexdigest()
+                digest = hashlib.sha256(gh.raw(repo, ref, f["path"])).hexdigest()
         except urllib.error.HTTPError as err:
             p.append("%s: HTTP %d" % (name, err.code))
             continue
@@ -286,7 +342,9 @@ def build(offline):
     for _, e in entries:
         item = dict(e)
         item["url"] = "https://github.com/" + e["repo"]
-        item["files"] = [dict(f, name=file_name(f), url=file_url(e, f)) for f in e.get("files", [])]
+        item["files"] = [dict(f, name=file_name(f), url=file_url(e["repo"], e["ref"], f)) for f in e.get("files", [])]
+        item["history"] = [dict(h, files=[dict(f, name=file_name(f), url=file_url(e["repo"], h["ref"], f))
+                                          for f in h.get("files", [])]) for h in e.get("history", [])]
         item["readme"] = None
         if gh:
             try:
@@ -325,6 +383,23 @@ def guess_kind(name):
     return "other"
 
 
+def guess_role(name, kind, etype):
+    """A first guess for the reviewer to correct."""
+    if kind == "archive":
+        return "source"
+    if kind == "stack" and etype == "stack":
+        return "install"
+    if kind == "stack" or re.search(r"demo|example|sample|test", name.lower()):
+        return "demo"
+    return "install" if kind in ("extension", "script") else "other"
+
+
+def new_file(loc_key, loc, size, digest, etype):
+    kind = guess_kind(loc)
+    return {loc_key: loc, "kind": kind, "role": guess_role(loc.rsplit("/", 1)[-1], kind, etype),
+            "size": size, "sha256": digest}
+
+
 def new_entry(repo, etype, paths):
     """Draft an entry from what GitHub knows about the repo."""
     if not REPO_RE.match(repo):
@@ -355,26 +430,64 @@ def new_entry(repo, etype, paths):
         entry["ref"] = release["tag_name"]
         for a in release.get("assets", []):
             digest = (a.get("digest") or "").replace("sha256:", "") or sha256_of_url(gh, a["browser_download_url"])
-            files.append({"asset": a["name"], "kind": guess_kind(a["name"]), "size": a["size"], "sha256": digest})
+            files.append(new_file("asset", a["name"], a["size"], digest, etype))
     else:
         commit = gh.api("/repos/%s/commits/%s" % (repo, info["default_branch"]))
         entry["version"] = "TODO"
         entry["ref"] = commit["sha"]
         for path in paths:
             data = gh.raw(repo, commit["sha"], path)
-            files.append({"path": path, "kind": guess_kind(path), "size": len(data),
-                          "sha256": hashlib.sha256(data).hexdigest()})
+            files.append(new_file("path", path, len(data), hashlib.sha256(data).hexdigest(), etype))
     entry["files"] = files
     return entry
 
 
-def write_entry(entry, to_stdout=False):
+def update_entry(eid, version):
+    """Point an entry at its newest release (or, for repo files, the newest
+    commit) and keep the version it had in 'history'."""
+    dest = os.path.join(ENTRIES, eid + ".json")
+    if not os.path.exists(dest):
+        sys.exit("no entries/%s.json" % eid)
+    with open(dest, encoding="utf-8") as fh:
+        old = json.load(fh)
+    paths = [f["path"] for f in old.get("files", []) if "path" in f]
+    fresh = new_entry(old["repo"], old["type"], paths)
+    if fresh["ref"] == old["ref"]:
+        sys.exit("%s is already at %s" % (eid, old["ref"]))
+    if fresh["version"] == "TODO":
+        fresh["version"] = (version or "").lstrip("v")
+    if not fresh["version"] or fresh["version"] == old["version"]:
+        sys.exit("give the new version number with --version (the entry is at %s)" % old["version"])
+    before = {file_name(f): f for f in old.get("files", [])}
+    if before:
+        # Keep to the files the entry already offers; a release often has more.
+        extra = [file_name(f) for f in fresh["files"] if file_name(f) not in before]
+        gone = [n for n in before if n not in {file_name(f) for f in fresh["files"]}]
+        fresh["files"] = [f for f in fresh["files"] if file_name(f) in before]
+        if extra:
+            print("not added (new in this release, add by hand if wanted): " + ", ".join(extra))
+        if gone:
+            print("no longer in the release, dropped: " + ", ".join(gone))
+    for f in fresh["files"]:
+        for key in ("kind", "role", "label"):
+            if key in before.get(file_name(f), {}):
+                f[key] = before[file_name(f)][key]
+    past = {k: old[k] for k in ("version", "ref", "minEngine", "files") if k in old}
+    entry = {k: v for k, v in old.items() if k != "history"}
+    entry.update(version=fresh["version"], ref=fresh["ref"], files=fresh["files"])
+    entry["history"] = [past] + old.get("history", [])
+    write_entry(entry, overwrite=True)
+    print("%s: %s -> %s. Check roles and minEngine, then run: registry.py check --remote"
+          % (eid, old["version"], entry["version"]))
+
+
+def write_entry(entry, to_stdout=False, overwrite=False):
     text = json.dumps(entry, indent=2, ensure_ascii=False) + "\n"
     if to_stdout:
         sys.stdout.write(text)
         return
     dest = os.path.join(ENTRIES, entry["id"] + ".json")
-    if os.path.exists(dest):
+    if os.path.exists(dest) and not overwrite:
         sys.exit("entries/%s.json already exists: that project is already listed." % entry["id"])
     with open(dest, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -433,6 +546,9 @@ def main():
     n.add_argument("--type", choices=TYPES)
     n.add_argument("--path", action="append", default=[], help="file in the repo to offer (no release needed)")
     n.add_argument("--print", action="store_true", help="print the entry instead of writing it")
+    u = sub.add_parser("update", help="move an entry to its newest version, keeping the old one in history")
+    u.add_argument("id")
+    u.add_argument("--version", help="the new version number, when the repository has no release to read it from")
     sub.add_parser("from-issue", help="draft an entry from ISSUE_BODY (used by the submission workflow)")
     args = ap.parse_args()
     if args.cmd == "check":
@@ -441,6 +557,8 @@ def main():
         build(args.offline)
     if args.cmd == "new":
         write_entry(new_entry(args.repo, args.type, args.path), args.print)
+    if args.cmd == "update":
+        update_entry(args.id, args.version)
     if args.cmd == "from-issue":
         from_issue()
 
