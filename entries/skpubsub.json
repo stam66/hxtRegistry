@@ -1,0 +1,26 @@
+{
+  "id": "skpubsub",
+  "name": "skPubSub",
+  "summary": "Library that implements a simple publish/subscribe model in LiveCode",
+  "type": "script-library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/skPubSub",
+  "license": "MIT",
+  "platforms": [
+    "mac"
+  ],
+  "tags": [],
+  "version": "1.0.0",
+  "ref": "09fccf8ff02902eaf46eec4ffd5cd185adb2e731",
+  "files": [
+    {
+      "path": "skPubSub.livecodescript",
+      "kind": "script",
+      "size": 979,
+      "sha256": "d5ce11696a9acf25e981e98cb4b3dd602f1d003ac963d99868c32a2d312bde0c"
+    }
+  ]
+}
