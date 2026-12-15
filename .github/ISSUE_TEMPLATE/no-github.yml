@@ -5,11 +5,22 @@ labels: [needs-host]
 body:
   - type: markdown
     attributes:
-      value: A maintainer will host the file for you and add it to the gallery.
+      value: |
+        A maintainer will host the file for you and add it to the gallery.
+        In the title at the top, put the name of what you are sharing after "Share:".
   - type: input
     id: name
     attributes:
-      label: Name
+      label: Name of the stack or library
+      description: What it is called in the gallery
+      placeholder: Colour Picker
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Your name
+      description: Shown in the gallery as the author
     validations:
       required: true
   - type: textarea
