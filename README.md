@@ -18,7 +18,8 @@ Open an issue with the **Submit an entry** form. It asks for your repository
 and a few details, and a pull request with your entry is drafted for you. If
 you don't use GitHub, use the **I don't use GitHub** form and attach a zip.
 
-Your repository needs a licence file and a README.
+Your repository needs a licence file and a README. [GUIDELINES.md](GUIDELINES.md)
+says what an entry needs to be accepted.
 
 You can also write the entry yourself and open a pull request:
 
@@ -79,8 +80,9 @@ version is a pull request that changes `version`, `ref` and the checksums
 
 ## What review means
 
-A maintainer looks at each entry before it is listed: that it is what it says,
-has a licence and documentation, and that the files match their checksums.
+A maintainer looks at each entry before it is listed, against
+[GUIDELINES.md](GUIDELINES.md): that it is what it says, has a licence and
+documentation, and that the files match their checksums.
 That is a review, not a security audit. Stacks and extensions run code, and a
 binary stack cannot be read the way a script can.
 

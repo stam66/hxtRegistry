@@ -8,6 +8,7 @@ body:
       value: |
         Your project stays in your own GitHub repository; the gallery only links to it.
         It needs a licence file and a README, which becomes its documentation page.
+        Please read [what the gallery accepts](https://github.com/stam66/hxtRegistry/blob/main/GUIDELINES.md) first.
   - type: input
     id: repository
     attributes:
