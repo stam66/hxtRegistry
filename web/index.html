@@ -73,7 +73,7 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding-top: 1
 .dhead h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
 .dhead .sum { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; margin-top: 22px; align-items: start; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .tagline { display: none; } }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .tagline { display: none; } .brand { flex: 1; } header.top .wrap { gap: 8px; } .btn { padding: 7px 10px; white-space: nowrap; } }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
 .box + .box { margin-top: 16px; }
 .box h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -108,6 +108,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5
 <header class="top"><div class="wrap">
   <a class="brand" href="#/">HyperXTalk <span>Gallery</span></a>
   <div class="tagline">Widgets, libraries, plugins and stacks for HyperXTalk and other xTalks</div>
+  <a class="btn ghost" id="guide" hidden>What we accept</a>
   <a class="btn" id="submit" hidden>Submit yours</a>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -255,9 +256,12 @@ fetch("index.json").then(r => r.json()).then(data => {
   if (repo) {
     const s = document.getElementById("submit");
     s.href = "https://github.com/" + repo + "/issues/new/choose"; s.hidden = false;
+    const g = document.getElementById("guide");
+    g.href = "https://github.com/" + repo + "/blob/main/GUIDELINES.md"; g.hidden = false;
   }
   document.getElementById("foot").append(
     "Updated " + data.generated.slice(0, 10) + ". Machine-readable list: ", el("a", { href: "index.json" }, "index.json"),
+    repo ? " - " : "", repo ? el("a", { href: "https://github.com/" + repo + "/blob/main/GUIDELINES.md" }, "What the gallery accepts") : "",
     repo ? " - " : "", repo ? el("a", { href: "https://github.com/" + repo }, "Registry on GitHub") : "");
   route();
 }).catch(() => { app.replaceChildren(el("div", { class: "empty" }, "The gallery could not be loaded.")); });
