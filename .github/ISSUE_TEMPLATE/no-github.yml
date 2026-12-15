@@ -1,0 +1,28 @@
+name: I don't use GitHub
+description: Share a stack or library without a repository of your own
+title: "Share: "
+labels: [needs-host]
+body:
+  - type: markdown
+    attributes:
+      value: A maintainer will host the file for you and add it to the gallery.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What it does
+      description: A few lines, and how to use it. Say which licence you release it under (MIT if you have no preference).
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The file
+      description: Zip it and drag it into this box
+    validations:
+      required: true

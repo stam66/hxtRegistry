@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperXTalk Gallery</title>
+<meta name="description" content="Widgets, libraries, plugins and stacks for HyperXTalk and other xTalks.">
+<style>
+:root {
+  --bg: #f5f4f0; --panel: #ffffff; --ink: #1c1d1f; --muted: #63666b; --line: #e2e0da;
+  --accent: #0b6e66; --accent-ink: #ffffff; --chip: #eceae4; --code: #f0eee8;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
+  --widget: #7c3aed; --library: #0b6e66; --script-library: #b45309; --plugin: #be185d; --stack: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131416; --panel: #1c1e21; --ink: #ececec; --muted: #9a9da3; --line: #2c2f34;
+    --accent: #38c9bb; --accent-ink: #06201d; --chip: #26292d; --code: #24272b;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.25);
+    --widget: #a78bfa; --library: #38c9bb; --script-library: #f0a94a; --plugin: #f472b6; --stack: #7aa7ff;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: light dark; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header.top { border-bottom: 1px solid var(--line); background: var(--panel); }
+header.top .wrap { display: flex; align-items: center; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.brand { font-weight: 700; font-size: 18px; color: var(--ink); letter-spacing: -.01em; }
+.brand span { color: var(--accent); }
+.tagline { color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { display: inline-block; padding: 7px 14px; border-radius: 8px; background: var(--accent);
+  color: var(--accent-ink); font-weight: 600; border: 0; cursor: pointer; font-size: 14px; }
+.btn:hover { text-decoration: none; filter: brightness(1.08); }
+.btn.ghost { background: var(--chip); color: var(--ink); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 18px; }
+#q { flex: 1 1 260px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font-size: 15px; outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 12px; border-radius: 999px; background: var(--chip); color: var(--ink);
+  border: 1px solid transparent; cursor: pointer; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.count { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; padding-bottom: 60px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column; color: inherit; box-shadow: var(--shadow); transition: transform .12s; }
+.card:hover { transform: translateY(-2px); text-decoration: none; }
+.shot { aspect-ratio: 16 / 10; background: var(--chip); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.mono { font-size: 44px; font-weight: 700; letter-spacing: -.03em; opacity: .55; }
+.card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card h2 { margin: 0; font-size: 16px; display: flex; align-items: baseline; gap: 8px; }
+.ver { color: var(--muted); font-weight: 400; font-size: 12px; }
+.card p { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.t-widget { color: var(--widget); } .t-library { color: var(--library); }
+.t-script-library { color: var(--script-library); } .t-plugin { color: var(--plugin); } .t-stack { color: var(--stack); }
+.pill { background: var(--chip); color: var(--ink); padding: 2px 8px; border-radius: 999px; font-size: 11.5px; }
+.empty { color: var(--muted); padding: 60px 0; text-align: center; grid-column: 1 / -1; }
+
+.detail { padding: 22px 0 70px; }
+.back { display: inline-block; margin-bottom: 14px; font-size: 14px; }
+.dhead { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.dhead .t { flex: 1 1 380px; }
+.dhead h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
+.dhead .sum { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; margin-top: 22px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .tagline { display: none; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+.box + .box { margin-top: 16px; }
+.box h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.file { padding: 10px 0; border-top: 1px solid var(--line); }
+.file:first-of-type { border-top: 0; padding-top: 0; }
+.file a.name { font-weight: 600; word-break: break-all; }
+.file .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.sha { font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted);
+  word-break: break-all; cursor: pointer; margin-top: 4px; }
+.sha:hover { color: var(--ink); }
+dl.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; }
+dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; }
+.install { font-size: 13.5px; white-space: pre-line; }
+.note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+
+.readme { overflow-wrap: anywhere; }
+.readme h1, .readme h2, .readme h3, .readme h4 { line-height: 1.25; margin: 1.5em 0 .5em; letter-spacing: -.01em; }
+.readme h1 { font-size: 24px; } .readme h2 { font-size: 19px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.readme h3 { font-size: 16px; } .readme > :first-child, .readme > div > :first-child { margin-top: 0; }
+.readme img { max-width: 100%; height: auto; border-radius: 8px; }
+.readme pre { background: var(--code); padding: 12px 14px; border-radius: 10px; overflow: auto; font-size: 13px; }
+.readme code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 5px; }
+.readme pre code { background: none; padding: 0; }
+.readme table { border-collapse: collapse; display: block; overflow: auto; max-width: 100%; }
+.readme th, .readme td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; font-size: 13.5px; }
+.readme blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+.readme a.anchor, .readme .zeroclipboard-container, .readme svg.octicon { display: none; }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; padding: 18px 0 30px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#/">HyperXTalk <span>Gallery</span></a>
+  <div class="tagline">Widgets, libraries, plugins and stacks for HyperXTalk and other xTalks</div>
+  <a class="btn" id="submit" hidden>Submit yours</a>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>
+"use strict";
+const TYPE_LABEL = { "widget": "Widget", "library": "Library", "script-library": "Script library", "plugin": "IDE plugin", "stack": "Stack" };
+const PLATFORM_LABEL = { mac: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android", web: "Web", server: "Server" };
+const INSTALL = {
+  extension: "Download the .lce file. In the IDE open Tools > Extension Manager, click +, and choose the file.",
+  script: "Download the script-only stack, keep it beside your own stack, and load it with:\n  start using stack \"<path to the file>\"",
+  stack: "Download the stack and open it in the IDE.",
+  archive: "Download and unpack the archive, then follow the documentation below."
+};
+const state = { data: null, q: "", type: "" };
+const app = document.getElementById("app");
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) {
+    if (k === "class") n.className = attrs[k];
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) n.append(kid);
+  return n;
+}
+function size(n) {
+  if (typeof n !== "number") return "";
+  if (n < 1024) return n + " bytes";
+  if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+  return (n / 1048576).toFixed(1) + " MB";
+}
+function badge(type) { return el("span", { class: "badge t-" + type }, TYPE_LABEL[type] || type); }
+function monogram(e) {
+  return el("div", { class: "mono t-" + e.type }, e.name.replace(/^(hxt|lib)/i, "").slice(0, 2) || e.name.slice(0, 2));
+}
+function shot(e) {
+  const box = el("div", { class: "shot" });
+  if (e.screenshot) {
+    const img = el("img", { src: e.screenshot, alt: "", loading: "lazy" });
+    img.addEventListener("error", () => { box.replaceChildren(monogram(e)); });
+    box.append(img);
+  } else box.append(monogram(e));
+  return box;
+}
+function matches(e) {
+  if (state.type && e.type !== state.type) return false;
+  const q = state.q.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [e.name, e.summary, e.author.name, e.author.github || "", e.type, ...(e.tags || [])].join(" ").toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+
+function renderList() {
+  document.title = "HyperXTalk Gallery";
+  const entries = state.data.entries;
+  const types = Object.keys(TYPE_LABEL).filter(t => entries.some(e => e.type === t));
+  const grid = el("div", { class: "grid" });
+  const count = el("div", { class: "count" });
+  function fill() {
+    const hits = entries.filter(matches);
+    count.textContent = hits.length === entries.length ? entries.length + " entries" : hits.length + " of " + entries.length + " entries";
+    grid.replaceChildren(...hits.map(e =>
+      el("a", { class: "card", href: "#/" + e.id },
+        shot(e),
+        el("div", { class: "body" },
+          el("h2", null, e.name, el("span", { class: "ver" }, e.version)),
+          el("p", null, e.summary),
+          el("div", { class: "meta" }, badge(e.type), el("span", null, "by " + e.author.name))))));
+    if (!hits.length) grid.append(el("div", { class: "empty" }, "Nothing matches that search."));
+  }
+  const q = el("input", { id: "q", type: "search", placeholder: "Search by name, author or tag", value: state.q, "aria-label": "Search",
+    oninput: ev => { state.q = ev.target.value; fill(); } });
+  const chips = el("div", { class: "chips" });
+  function chipRow() {
+    chips.replaceChildren(...[["", "All"], ...types.map(t => [t, TYPE_LABEL[t]])].map(([t, label]) =>
+      el("button", { class: "chip", "aria-pressed": String(state.type === t), onclick: () => { state.type = t; chipRow(); fill(); } }, label)));
+  }
+  chipRow(); fill();
+  app.replaceChildren(el("div", { class: "controls" }, q, chips), count, grid);
+}
+
+function renderDetail(e) {
+  document.title = e.name + " - HyperXTalk Gallery";
+  const files = e.files || [];
+  let kinds = [...new Set(files.map(f => f.kind))];
+  if (kinds.length > 1) kinds = kinds.filter(k => k !== "archive");
+  const install = e.install || kinds.map(k => INSTALL[k]).filter(Boolean).join("\n\n");
+  const readme = el("div", { class: "readme" }, el("p", { class: "note" }, e.readme ? "Loading documentation..." : "Documentation is in the repository."));
+  if (e.readme) fetch(e.readme).then(r => r.ok ? r.text() : Promise.reject()).then(html => {
+    // Rendered and sanitised by GitHub when the site was built.
+    readme.innerHTML = html;
+    readme.querySelectorAll("a[href]").forEach(a => { if (!a.getAttribute("href").startsWith("#")) { a.target = "_blank"; a.rel = "noopener noreferrer"; } else a.removeAttribute("href"); });
+  }).catch(() => { readme.replaceChildren(el("p", { class: "note" }, "Documentation is in the repository.")); });
+
+  const facts = el("dl", { class: "facts" });
+  function fact(k, v) { if (v) facts.append(el("dt", null, k), el("dd", null, v)); }
+  fact("Version", e.version);
+  fact("Author", e.author.github ? el("a", { href: "https://github.com/" + e.author.github, target: "_blank", rel: "noopener noreferrer" }, e.author.name) : e.author.name);
+  fact("Licence", e.license);
+  fact("Platforms", (e.platforms || []).map(p => PLATFORM_LABEL[p] || p).join(", "));
+  fact("Needs", e.minEngine ? "HyperXTalk " + e.minEngine + " or later" : "");
+  fact("Source", el("a", { href: e.url, target: "_blank", rel: "noopener noreferrer" }, e.repo));
+
+  const downloads = el("div", { class: "box" }, el("h3", null, "Download"));
+  for (const f of files) {
+    downloads.append(el("div", { class: "file" },
+      el("a", { class: "name", href: f.url }, f.label || f.name),
+      el("div", { class: "sub" }, [f.label ? f.name : null, size(f.size)].filter(Boolean).join(" - ")),
+      el("div", { class: "sha", title: "SHA-256 checksum: click to copy", onclick: ev => {
+        if (navigator.clipboard) navigator.clipboard.writeText(f.sha256).then(() => { ev.target.textContent = "copied"; setTimeout(() => { ev.target.textContent = "sha256 " + f.sha256; }, 900); });
+      } }, "sha256 " + f.sha256)));
+  }
+  if (!files.length) downloads.append(el("div", { class: "install" }, "This one is several files that work together. ", el("a", { href: e.url, target: "_blank", rel: "noopener noreferrer" }, "Get it from the repository"), "."));
+
+  app.replaceChildren(el("div", { class: "detail" },
+    el("a", { class: "back", href: "#/" }, "< All entries"),
+    el("div", { class: "dhead" },
+      el("div", { class: "t" },
+        el("h1", null, e.name),
+        el("p", { class: "sum" }, e.summary),
+        el("div", { class: "meta" }, badge(e.type), ...(e.tags || []).map(t => el("span", { class: "pill" }, t))))),
+    el("div", { class: "cols" },
+      el("div", { class: "box" }, readme),
+      el("aside", null,
+        downloads,
+        install ? el("div", { class: "box" }, el("h3", null, "Install"), el("div", { class: "install" }, install)) : null,
+        el("div", { class: "box" }, el("h3", null, "Details"), facts,
+          el("div", { class: "note" }, "Entries are reviewed before they are listed, not audited. Stacks and extensions run code: read what you install."))))));
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  if (!state.data) return;
+  const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const e = id && state.data.entries.find(x => x.id === id);
+  if (e) renderDetail(e); else renderList();
+}
+
+fetch("index.json").then(r => r.json()).then(data => {
+  state.data = data;
+  const repo = data.registry;
+  if (repo) {
+    const s = document.getElementById("submit");
+    s.href = "https://github.com/" + repo + "/issues/new/choose"; s.hidden = false;
+  }
+  document.getElementById("foot").append(
+    "Updated " + data.generated.slice(0, 10) + ". Machine-readable list: ", el("a", { href: "index.json" }, "index.json"),
+    repo ? " - " : "", repo ? el("a", { href: "https://github.com/" + repo }, "Registry on GitHub") : "");
+  route();
+}).catch(() => { app.replaceChildren(el("div", { class: "empty" }, "The gallery could not be loaded.")); });
+window.addEventListener("hashchange", route);
+</script>
+</body>
+</html>

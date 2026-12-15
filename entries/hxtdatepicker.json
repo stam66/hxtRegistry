@@ -1,0 +1,37 @@
+{
+  "id": "hxtdatepicker",
+  "name": "hxtDatePicker",
+  "summary": "A date field with a drop-down calendar, and a calendar control, for HyperXTalk. One script-only stack.",
+  "type": "script-library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtDatePicker",
+  "license": "MIT",
+  "version": "1.0.0",
+  "ref": "0e05f350ac332cf7e6bed4d49e2b8d26e657ccb4",
+  "platforms": [],
+  "tags": [
+    "date",
+    "calendar",
+    "ui"
+  ],
+  "screenshot": "https://raw.githubusercontent.com/stam66/hxtDatePicker/0e05f350ac332cf7e6bed4d49e2b8d26e657ccb4/docs/demo-dark.png",
+  "files": [
+    {
+      "path": "hxtdatepicker.hyperxtalkscript",
+      "kind": "script",
+      "size": 79085,
+      "sha256": "2445da9290aa61cbe1f5d48b2eb95499ab43cb1ed0335c12c73a80f3c6cd8116",
+      "label": "Date picker library"
+    },
+    {
+      "path": "demo.hyperxtalkscript",
+      "kind": "script",
+      "size": 4965,
+      "sha256": "375e95d835261cf38e55599096aa57e553a7b39ae60539c8d54d3f481889ce18",
+      "label": "Demo"
+    }
+  ]
+}

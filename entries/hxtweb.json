@@ -1,0 +1,25 @@
+{
+  "id": "hxtweb",
+  "name": "hxtWeb",
+  "summary": "HyperXTalk stacks served as web apps with per-session state",
+  "type": "script-library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtWeb",
+  "license": "GPL-3.0",
+  "version": "main-0e3280b",
+  "ref": "0e3280b8df8d2feede4136734c55eb085bc43b1a",
+  "platforms": [
+    "mac",
+    "linux",
+    "server"
+  ],
+  "tags": [
+    "web",
+    "server",
+    "proof-of-concept"
+  ],
+  "files": []
+}

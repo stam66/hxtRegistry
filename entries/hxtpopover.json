@@ -1,0 +1,29 @@
+{
+  "id": "hxtpopover",
+  "name": "hxtPopover",
+  "summary": "Popover widget for HyperXTalk, written in LiveCode Builder",
+  "type": "widget",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtPopover",
+  "license": "MIT",
+  "version": "0.3.2",
+  "ref": "v0.3.2",
+  "platforms": [],
+  "tags": [
+    "popover",
+    "ui"
+  ],
+  "screenshot": "https://github.com/user-attachments/assets/77be7d56-8b55-48be-a7a2-0ca7c057b4e0",
+  "files": [
+    {
+      "asset": "com.hyperxtalk.widget.popover.lce",
+      "kind": "extension",
+      "size": 35875,
+      "sha256": "eb81efcb250e18281c6d67ad1fc5be22735e6d00f08159247f34499f01f836af",
+      "label": "Popover widget"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "hxtpdf",
+  "name": "hxtPDF",
+  "summary": "PDF library for HyperXTalk, built on PDFium (proof of concept)",
+  "type": "library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtPDF",
+  "license": "MIT",
+  "version": "0.4.0",
+  "ref": "v0.4.0",
+  "platforms": [
+    "mac",
+    "windows",
+    "linux"
+  ],
+  "tags": [
+    "pdf",
+    "pdfium"
+  ],
+  "files": [
+    {
+      "asset": "com.hyperxtalk.library.pdf.lce",
+      "kind": "extension",
+      "size": 11269477,
+      "sha256": "00bfa2b7cfaf5f6b8d57c692a1d322ebe65ffecee3305195bc663b9bab33e656",
+      "label": "PDF library"
+    },
+    {
+      "asset": "com.hyperxtalk.widget.pdfviewer.lce",
+      "kind": "extension",
+      "size": 11288775,
+      "sha256": "b356344c8497f0a3b86930f21663ea525fb2111524dd107e8ab44b8cfcfb4943",
+      "label": "PDF Viewer widget"
+    }
+  ]
+}

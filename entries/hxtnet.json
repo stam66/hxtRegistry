@@ -1,0 +1,42 @@
+{
+  "id": "hxtnet",
+  "name": "hxtNet",
+  "summary": "Non-blocking HTTP and HTTPS for HyperXTalk (libcurl bound from LCB)",
+  "type": "library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtNet",
+  "license": "MIT",
+  "version": "0.3.5",
+  "ref": "v0.3.5",
+  "platforms": [
+    "mac",
+    "windows",
+    "linux"
+  ],
+  "tags": [
+    "http",
+    "network",
+    "ftp",
+    "smtp",
+    "tsnet"
+  ],
+  "files": [
+    {
+      "asset": "com.hyperxtalk.library.net.lce",
+      "kind": "extension",
+      "size": 4648140,
+      "sha256": "aae58dfb08665673cbf09aca884bc9d945ca68dbe97d1be49bcc8ed45815872e",
+      "label": "hxtNet library"
+    },
+    {
+      "asset": "tsnet.hyperxtalkscript",
+      "kind": "script",
+      "size": 51021,
+      "sha256": "294b3103635c4a19f11066ecb768f51e61411266921e3af88e45dec3329d2ffe",
+      "label": "tsNet compatibility library"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "hxtsplitter",
+  "name": "hxtSplitter",
+  "summary": "A draggable splitter (divider) behaviour for HyperXTalk: resizes the two controls either side of a bar",
+  "type": "script-library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtSplitter",
+  "license": "MIT",
+  "version": "1.0.0",
+  "ref": "e7b4e5cfde32ebef6d391a07aeb3fc1085b324ef",
+  "platforms": [],
+  "tags": [
+    "splitter",
+    "layout",
+    "behavior"
+  ],
+  "install": "Download the script-only stack and load it with:\n  start using stack \"<path to hxtsplitter.hyperxtalkscript>\"\nThen set it as the behavior of the bar between two controls. The documentation below shows how.",
+  "files": [
+    {
+      "path": "hxtsplitter.hyperxtalkscript",
+      "kind": "script",
+      "size": 35844,
+      "sha256": "66972fd57198f8c82a5e254f19ddd3d84e31137721d72e5642d429c9316d2461",
+      "label": "Splitter behaviour"
+    },
+    {
+      "path": "demo.hyperxtalkscript",
+      "kind": "script",
+      "size": 3214,
+      "sha256": "ced84fc565800f3977ee2dc283e3ccb47964faddf718fc3d51e9d96fbd28a87f",
+      "label": "Demo"
+    }
+  ]
+}

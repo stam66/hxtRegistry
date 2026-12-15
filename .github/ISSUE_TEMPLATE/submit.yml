@@ -1,0 +1,57 @@
+name: Submit an entry
+description: List your widget, library, plugin or stack in the gallery
+title: "Submit: "
+labels: [submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your project stays in your own GitHub repository; the gallery only links to it.
+        It needs a licence file and a README, which becomes its documentation page.
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: OWNER/NAME or the repository's URL
+      placeholder: stam66/hxtPopover
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [widget, library, script-library, plugin, stack]
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: >
+        Leave empty if the repository has a release: its files are used.
+        Otherwise list the files people should download, one path per line.
+      placeholder: mylibrary.hyperxtalkscript
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Only needed when there is no release
+      placeholder: 1.0.0
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Tick only the ones you have tested
+      options:
+        - label: mac
+        - label: windows
+        - label: linux
+        - label: ios
+        - label: android
+        - label: web
+        - label: server
+  - type: input
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: An https link to one image (optional)

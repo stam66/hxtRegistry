@@ -1,0 +1,51 @@
+name: Submission
+
+# Turns a "Submit an entry" issue into a pull request with a drafted entry.
+# The issue text is untrusted: it only ever reaches tools/registry.py through
+# an environment variable, never a shell command.
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  draft:
+    if: contains(github.event.issue.labels.*.name, 'submission')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draft the entry
+        id: draft
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python3 tools/registry.py from-issue 2> problem.txt || { cat problem.txt; exit 1; }
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRY_ID: ${{ steps.draft.outputs.id }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          branch="submission/$ENTRY_ID-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add "entries/$ENTRY_ID.json"
+          git commit -m "Add $ENTRY_ID"
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "Add $ENTRY_ID" \
+            --body "Drafted from #$ISSUE. A maintainer fills in anything marked TODO and reviews it. Closes #$ISSUE."
+          gh issue comment "$ISSUE" --body "Thanks. A pull request with your entry has been opened for review."
+      - name: Say what went wrong
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          { echo "The entry could not be drafted automatically:"; echo; cat problem.txt 2>/dev/null | head -c 1000; echo; echo "A maintainer will take a look."; } > comment.txt
+          gh issue comment "$ISSUE" --body-file comment.txt

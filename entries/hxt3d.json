@@ -1,0 +1,49 @@
+{
+  "id": "hxt3d",
+  "name": "hxt3D",
+  "summary": "GPU 3D scene widget for HyperXTalk (Metal, Direct3D 11, OpenGL)",
+  "type": "widget",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxt3D",
+  "license": "MIT",
+  "version": "0.2.0",
+  "ref": "v0.2.0",
+  "platforms": [
+    "mac",
+    "windows",
+    "linux"
+  ],
+  "minEngine": "0.9.15",
+  "tags": [
+    "3d",
+    "graphics",
+    "gpu"
+  ],
+  "screenshot": "https://github.com/user-attachments/assets/0a294a46-4576-4773-b3fa-b79504c39467",
+  "files": [
+    {
+      "asset": "com.hyperxtalk.widget.scene.lce",
+      "kind": "extension",
+      "size": 568461,
+      "sha256": "6fbbd43280002b68e4159869eef9023eb17adcab8564081e161aa795415fa2f6",
+      "label": "3D Scene widget"
+    },
+    {
+      "asset": "SceneDemo.hyperxtalk",
+      "kind": "stack",
+      "size": 17831,
+      "sha256": "8ec47961d28c81b35292e74f7f14a715de522dec9787d0ea9dc6a3df3d72f1c7",
+      "label": "Demo stack"
+    },
+    {
+      "asset": "com.hyperxtalk.widget.scene-source.zip",
+      "kind": "archive",
+      "size": 563314,
+      "sha256": "b0469191f812bc127251c6abe6097f1139c6aa9a5ca88e5f2d68f2d8599f87e2",
+      "label": "Widget source"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "libpbkdf2",
+  "name": "libPBKDF2",
+  "summary": "PBKDF2 and HMAC in pure xTalk: one script-only stack for the IDE, standalones and server",
+  "type": "script-library",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/libPBKDF2",
+  "license": "MIT",
+  "version": "1.0.0",
+  "ref": "5cb6b1fddeae10d3146c54cc82a0c954525f0fdc",
+  "platforms": [
+    "server"
+  ],
+  "tags": [
+    "crypto",
+    "password",
+    "pbkdf2",
+    "hmac"
+  ],
+  "files": [
+    {
+      "path": "libPBKDF2.livecodescript",
+      "kind": "script",
+      "size": 17591,
+      "sha256": "e38893a20836bf3af567dbfd362e4ddcc16d6bf965b3da77572cec50edf37373",
+      "label": "PBKDF2 library"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "hxtguides",
+  "name": "hxtGuides",
+  "summary": "Alignment guides and snapping for the HyperXTalk IDE, based on the archived DevGuides by DTByte-Ltd",
+  "type": "plugin",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtGuides",
+  "license": "GPL-3.0",
+  "version": "1.2.0",
+  "ref": "e86f5ab930f45101cb9ee91f92f37ccd58a12201",
+  "platforms": [],
+  "tags": [
+    "ide",
+    "alignment",
+    "guides",
+    "snapping"
+  ],
+  "screenshot": "https://raw.githubusercontent.com/stam66/hxtGuides/e86f5ab930f45101cb9ee91f92f37ccd58a12201/images/screenshot.png",
+  "install": "1. Make a folder named com.hyperxtalk.plugin.hxtguides.1.2.0 inside Documents/HyperXTalk/Extensions.\n2. Put hxtGuides.hyperxtalkscript and manifest.xml in it.\n3. Restart HyperXTalk.",
+  "files": [
+    {
+      "path": "hxtGuides.hyperxtalkscript",
+      "kind": "script",
+      "size": 28373,
+      "sha256": "52cab9af50ba698fb3d988a59b2a98a3f3c7aeaa608e7d960673d17cfb16d8c3",
+      "label": "Plugin script"
+    },
+    {
+      "path": "manifest.xml",
+      "kind": "other",
+      "size": 222,
+      "sha256": "f5c0429074c932b549e8db6ee9e3bac673137b9a21fc17d32724bb175251d0d5",
+      "label": "Manifest"
+    }
+  ]
+}
