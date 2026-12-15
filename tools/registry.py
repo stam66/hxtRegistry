@@ -375,7 +375,7 @@ def write_entry(entry, to_stdout=False):
         return
     dest = os.path.join(ENTRIES, entry["id"] + ".json")
     if os.path.exists(dest):
-        sys.exit("%s already exists" % dest)
+        sys.exit("entries/%s.json already exists: that project is already listed." % entry["id"])
     with open(dest, "w", encoding="utf-8") as fh:
         fh.write(text)
     print("wrote entries/%s.json" % entry["id"])
