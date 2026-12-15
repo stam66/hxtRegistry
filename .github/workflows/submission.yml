@@ -18,7 +18,7 @@ jobs:
     if: contains(github.event.issue.labels.*.name, 'submission')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Draft the entry
         id: draft
         env:
@@ -28,6 +28,7 @@ jobs:
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           ENTRY_ID: ${{ steps.draft.outputs.id }}
           ISSUE: ${{ github.event.issue.number }}
         run: |
@@ -38,8 +39,18 @@ jobs:
           git add "entries/$ENTRY_ID.json"
           git commit -m "Add $ENTRY_ID"
           git push origin "$branch"
-          gh pr create --head "$branch" --title "Add $ENTRY_ID" \
-            --body "Drafted from #$ISSUE. A maintainer fills in anything marked TODO and reviews it. Closes #$ISSUE."
+          # A pull request opened by this workflow does not start the Registry
+          # workflow, so run the same check here and put the result in it.
+          {
+            echo "Drafted from #$ISSUE. A maintainer fills in anything marked TODO and reviews it. Closes #$ISSUE."
+            echo
+            echo "Check against GitHub (repository, version, checksums):"
+            echo
+            echo '```'
+            python3 tools/registry.py check --remote 2>&1 | head -c 4000 || true
+            echo '```'
+          } > pr-body.txt
+          gh pr create --head "$branch" --title "Add $ENTRY_ID" --body-file pr-body.txt
           gh issue comment "$ISSUE" --body "Thanks. A pull request with your entry has been opened for review."
       - name: Say what went wrong
         if: failure()
