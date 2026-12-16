@@ -10,14 +10,14 @@
   "repo": "stam66/hxtDatePicker",
   "license": "MIT",
   "version": "1.0.0",
-  "ref": "0e05f350ac332cf7e6bed4d49e2b8d26e657ccb4",
+  "ref": "deac88290403c673c94c8ee6ab98d1908a16dc97",
   "platforms": [],
   "tags": [
     "date",
     "calendar",
     "ui"
   ],
-  "screenshot": "https://raw.githubusercontent.com/stam66/hxtDatePicker/0e05f350ac332cf7e6bed4d49e2b8d26e657ccb4/docs/demo-dark.png",
+  "screenshot": "https://raw.githubusercontent.com/stam66/hxtDatePicker/deac88290403c673c94c8ee6ab98d1908a16dc97/docs/demo-dark.png",
   "files": [
     {
       "path": "hxtdatepicker.hyperxtalkscript",
@@ -31,8 +31,8 @@
       "path": "demo.hyperxtalkscript",
       "kind": "script",
       "role": "demo",
-      "size": 4965,
-      "sha256": "375e95d835261cf38e55599096aa57e553a7b39ae60539c8d54d3f481889ce18",
+      "size": 5172,
+      "sha256": "b90abe44aee8b2e03ed65526c042282bdc692f6f25d17fb358f3ec1aa786b303",
       "label": "Demo"
     }
   ]
