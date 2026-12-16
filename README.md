@@ -147,14 +147,30 @@ it does not know.
 
 ## In the IDE (prototype)
 
-`ide/hxtGallery.hyperxtalkscript` is a stack that shows the gallery inside
-HyperXTalk and installs from it. Open it with `go stack "<path>"`. It shows
-the same page in a browser widget; hosted that way, the page adds Install,
-Update, Uninstall and Open demo buttons.
+Two stacks show the gallery inside HyperXTalk. Open either with
+`go stack "<path>"`, with the Browse tool selected. Each shows the same page in
+a browser widget; hosted that way, the page adds Install, Update, Uninstall and
+Open demo buttons.
 
-The page only ever passes an entry's id. The stack reads `index.json` itself,
-asks before installing, downloads from GitHub only, and checks each file's
-`sha256`. To try it against a local build: `galleryLoad "http://localhost:8000/"`.
+`ide/hxtGallery.hyperxtalkscript` works in a released IDE. It does the
+installing itself and keeps its own record of what it installed.
+
+`ide/hxtGallery-hxtpm2.hyperxtalkscript` is only the window. The work is done
+by the IDE's package manager library, hxtpm, from version 2, which is on the
+branch `feat/hxtpm-gallery` of github.com/stam66/HyperXTalk and not in a
+release yet. To try it, load that branch's library over the bundled one for
+the session, then open the stack:
+
+    set the script of stack "com.hyperxtalk.library.hxtpm" to line 2 to -1 of URL "file:<path to hxtpm.livecodescript>"
+
+With hxtpm 2, any other interface can call the same handlers
+(`hxtpmAvailable`, `hxtpmInstall`, `hxtpmUpdate`, `hxtpmUninstall`,
+`hxtpmInstalled`, `hxtpmOpenDemo`).
+
+In both, the page only ever passes an entry's id. The list is read from
+`index.json` directly, files are downloaded from GitHub only, each is checked
+against its `sha256`, and the user is asked before anything is installed or
+removed.
 
 ## Build it locally
 

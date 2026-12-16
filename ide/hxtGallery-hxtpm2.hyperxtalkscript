@@ -1,0 +1,329 @@
+script "hxtGallery"
+/*
+HyperXTalk Gallery, in the IDE.
+
+A window around the gallery website. The page is the same one the public site
+serves; this stack shows it in a browser widget and passes what the user asks
+for to the package manager library, hxtpm (version 2 or later), which does the
+downloading, checking, installing and record keeping.
+
+What the page may ask for is narrow on purpose. It passes an entry's id and
+nothing else. hxtpm reads the gallery's list itself, and this stack asks the
+user before anything is installed or removed.
+
+Open it with:   go stack "<path to this file>"
+or put it in the user Plugins folder.
+
+The window shows hxtpm's first source, the official gallery. To show another
+source that has a website:
+   hxtpmSourceAdd "Local", "http://localhost:8000"
+   dispatch "galleryLoad" to stack "hxtGallery" with "Local"
+*/
+
+constant kBrowser = "gallery"
+
+local sSource     -- the name of the hxtpm source this window shows
+local sURL        -- that source's website, with a trailing slash
+local sListed     -- true once hxtpm has read the source's list
+local sQuiet      -- tests only: no dialogs
+local sLastMessage
+
+-- ---------------------------------------------------------------------------
+-- Window
+
+on preOpenStack
+   set the title of me to "HyperXTalk Gallery"
+   set the resizable of me to true
+   set the destroyStack of me to true
+   if the width of me < 600 then
+      set the width of me to 1120
+      set the height of me to 760
+   end if
+   set the minWidth of me to 480
+   set the minHeight of me to 360
+   set the loc of me to the screenLoc
+   galleryBuild
+   -- a script-only stack opens hidden in the IDE
+   set the visible of me to true
+end preOpenStack
+
+on openStack
+   if sURL is empty then galleryLoad
+end openStack
+
+on resizeStack pWidth, pHeight
+   if there is a widget kBrowser of me then
+      set the rect of widget kBrowser of me to 0, 0, pWidth, pHeight
+   end if
+   pass resizeStack
+end resizeStack
+
+command galleryBuild
+   lock screen
+   if there is no widget kBrowser of me then
+      local tDefault
+      put the defaultStack into tDefault
+      set the defaultStack to the short name of me
+      create widget kBrowser as "com.livecode.widget.browser"
+      set the defaultStack to tDefault
+   end if
+   set the rect of widget kBrowser of me to 0, 0, the width of me, the height of me
+   set the javascriptHandlers of widget kBrowser of me to \
+         "galleryInstall" & return & "galleryUninstall" & return & \
+         "galleryOpenDemo" & return & "galleryOpenLink"
+   unlock screen
+end galleryBuild
+
+-- Show one of hxtpm's sources. With no name, the first: the official gallery.
+command galleryLoad pSourceName
+   local tSources, tSource, i
+   put false into sListed
+   if not galleryHasInstaller() then
+      -- an IDE without hxtpm 2: the public gallery, to browse only
+      put empty into sSource
+      put "https://stam66.github.io/hxtRegistry/" into sURL
+      put "This HyperXTalk has no package manager that reads the gallery, so nothing can be installed from this window." into sLastMessage
+      set the url of widget kBrowser of me to sURL
+      exit galleryLoad
+   end if
+
+   put hxtpmSourceList() into tSources
+   put tSources[1] into tSource
+   repeat with i = 1 to the number of elements of tSources
+      if pSourceName is not empty and tSources[i]["name"] is pSourceName then put tSources[i] into tSource
+   end repeat
+   if pSourceName is not empty and tSource["name"] is not pSourceName then
+      gallerySay "There is no source named" && pSourceName & ". Add it with hxtpmSourceAdd first."
+      exit galleryLoad
+   end if
+   if tSource["url"] is empty then
+      gallerySay tSource["name"] && "is a folder, not a website, so it cannot be shown in this window."
+      exit galleryLoad
+   end if
+   put tSource["name"] into sSource
+   put tSource["url"] into sURL
+   if the last char of sURL is not "/" then put "/" after sURL
+   set the url of widget kBrowser of me to sURL
+end galleryLoad
+
+-- True if the IDE has an hxtpm that reads the gallery (version 2 or later).
+function galleryHasInstaller
+   local tThrown
+   try
+      get hxtpmBusy()
+   catch tThrown
+      return false
+   end try
+   return true
+end galleryHasInstaller
+
+on browserDocumentLoadComplete pURL
+   if sSource is empty or not (pURL begins with sURL) then exit browserDocumentLoadComplete
+   -- deferred: reading the list waits on the network
+   send "galleryPageReady" to me in 0 milliseconds
+end browserDocumentLoadComplete
+
+on galleryPageReady
+   hxtpmRefresh sSource
+   put (hxtpmAvailable(sSource) is an array) into sListed
+   if sListed then
+      galleryTellPage
+   else
+      -- an older or unreadable list: the page still browses, with no Install buttons
+      put "The gallery's list could not be read, so nothing can be installed from this window." into sLastMessage
+   end if
+end galleryPageReady
+
+-- Tell the page what is installed, so it can draw its buttons.
+command galleryTellPage
+   local tInstalled, tID, tList, tJSON
+   if not sListed or there is no widget kBrowser of me then exit galleryTellPage
+   put hxtpmInstalled() into tInstalled
+   repeat for each key tID in tInstalled
+      put jsonText(tID) & ":" & jsonText(tInstalled[tID]["version"]) & comma after tList
+   end repeat
+   delete the last char of tList
+   put "{" & quote & "platform" & quote & ":" & jsonText(galleryPlatform()) & comma & \
+         quote & "engine" & quote & ":" & jsonText(the version) & comma & \
+         quote & "busy" & quote & ":" & jsonText(hxtpmBusy()) & comma & \
+         quote & "installed" & quote & ":{" & tList & "}}" into tJSON
+   do "window.hxtGalleryHost && window.hxtGalleryHost(" & tJSON & ")" in widget kBrowser of me
+end galleryTellPage
+
+-- ---------------------------------------------------------------------------
+-- What the page can ask for. Each is deferred, so no dialog opens from inside
+-- the browser's own call.
+
+on galleryInstall pID
+   send "galleryInstallBegin pID" to me in 0 milliseconds
+end galleryInstall
+
+on galleryUninstall pID
+   send "galleryUninstallBegin pID" to me in 0 milliseconds
+end galleryUninstall
+
+on galleryOpenDemo pID, pName
+   send "galleryOpenDemoBegin pID, pName" to me in 0 milliseconds
+end galleryOpenDemo
+
+on galleryOpenLink pURL
+   if pURL begins with "https://" and the number of lines of pURL is 1 then
+      launch url pURL
+   end if
+end galleryOpenLink
+
+-- ---------------------------------------------------------------------------
+-- Install and update
+
+command galleryInstallBegin pID
+   local tEntry, tFile, tHasOptional, tList, tText, tAnswer, tHave, i
+   if not sListed or hxtpmBusy() is not empty then exit galleryInstallBegin
+   put hxtpmInfo(pID, sSource) into tEntry
+   if tEntry is not an array then
+      gallerySay "That entry is not in the gallery's list."
+      exit galleryInstallBegin
+   end if
+   put false into tHasOptional
+   repeat with i = 1 to the number of elements of tEntry["files"]
+      put tEntry["files"][i] into tFile
+      if tFile["role"] is "install" then
+         put "   " & tFile["name"] & return after tList
+      else if tFile["role"] is "optional" then
+         put true into tHasOptional
+      end if
+   end repeat
+
+   put hxtpmInstalledVersion(pID) into tHave
+   if tHave is empty then
+      put "Install" && tEntry["name"] && tEntry["version"] & "?" into tText
+   else
+      put "Replace" && tEntry["name"] && tHave && "with" && tEntry["version"] & "?" into tText
+   end if
+   put return & return & "By" && tEntry["author"]["name"] & ", from github.com/" & tEntry["repo"] & \
+         return & return & tList after tText
+   if tEntry["platforms"] is an array and galleryPlatform() is not among the lines of galleryList(tEntry["platforms"]) then
+      put return & "It is not listed as tested on this platform." & return after tText
+   end if
+   put return & "Entries are reviewed before they are listed, not audited. Extensions and scripts run code." after tText
+   if sQuiet then
+      put "Install" into tAnswer
+   else if tHasOptional then
+      answer question tText with "Cancel" or "Install with extras" or "Install"
+      put it into tAnswer
+   else
+      answer question tText with "Cancel" or "Install"
+      put it into tAnswer
+   end if
+   if tAnswer is "Cancel" then exit galleryInstallBegin
+
+   -- hxtpm answers with hxtpmInstallComplete, at once if it refuses
+   hxtpmInstall pID, empty, sSource, (tAnswer is "Install with extras")
+   galleryTellPage
+end galleryInstallBegin
+
+on hxtpmInstallComplete pName, pError, pRestartNeeded
+   local tEntry, tTitle
+   put hxtpmInfo(pName, sSource) into tEntry
+   put pName into tTitle
+   if tEntry["name"] is not empty then put tEntry["name"] into tTitle
+   galleryTellPage
+   if pError is not empty then
+      gallerySay tTitle && "was not installed." & return & return & pError
+   else if pRestartNeeded then
+      gallerySay tTitle && hxtpmInstalledVersion(pName) && "is installed. It will load the next time HyperXTalk starts."
+   else
+      put tTitle && hxtpmInstalledVersion(pName) && "is installed." into sLastMessage
+   end if
+end hxtpmInstallComplete
+
+-- ---------------------------------------------------------------------------
+-- Uninstall
+
+command galleryUninstallBegin pID
+   local tEntry, tTitle, tError
+   if not sListed or hxtpmBusy() is not empty then exit galleryUninstallBegin
+   if not hxtpmIsInstalled(pID) then exit galleryUninstallBegin
+   put hxtpmInfo(pID, sSource) into tEntry
+   put pID into tTitle
+   if tEntry["name"] is not empty then put tEntry["name"] into tTitle
+   if not sQuiet then
+      answer question "Uninstall" && tTitle & "?" with "Cancel" or "Uninstall"
+      if it is "Cancel" then exit galleryUninstallBegin
+   end if
+   hxtpmUninstall pID
+   put the result into tError
+   put tError into sLastMessage
+   galleryTellPage
+   if tError is not empty then gallerySay tError
+end galleryUninstallBegin
+
+-- ---------------------------------------------------------------------------
+-- Demos: fetched, checked and opened by hxtpm. Nothing is installed.
+
+command galleryOpenDemoBegin pID, pName
+   local tEntry, tTitle
+   if not sListed then exit galleryOpenDemoBegin
+   if not hxtpmIsInstalled(pID) and not sQuiet then
+      -- a demo is only the demo: it uses the installed library or widget
+      put hxtpmInfo(pID, sSource) into tEntry
+      put pID into tTitle
+      if tEntry["name"] is not empty then put tEntry["name"] into tTitle
+      answer question "This demo uses" && tTitle & ", which has not been installed from the gallery." & return & return & \
+            "If you installed it some other way, open the demo anyway." with "Cancel" or "Open anyway"
+      if it is "Cancel" then exit galleryOpenDemoBegin
+   end if
+   hxtpmOpenDemo pID, pName, sSource
+end galleryOpenDemoBegin
+
+on hxtpmDemoComplete pName, pError, pFileName
+   if pError is not empty then gallerySay pError
+end hxtpmDemoComplete
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+
+function galleryPlatform
+   switch the platform
+      case "MacOS"
+         return "mac"
+      case "Win32"
+         return "windows"
+      case "Linux"
+         return "linux"
+   end switch
+   return toLower(the platform)
+end galleryPlatform
+
+function galleryList pArray
+   local tList, tValue
+   repeat for each element tValue in pArray
+      put tValue & return after tList
+   end repeat
+   delete the last char of tList
+   return tList
+end galleryList
+
+function jsonText pText
+   replace "\" with "\\" in pText
+   replace quote with "\" & quote in pText
+   replace return with "\n" in pText
+   return quote & pText & quote
+end jsonText
+
+command gallerySay pText
+   put pText into sLastMessage
+   if not sQuiet then answer pText
+end gallerySay
+
+-- Tests: no dialogs, and a way to read what would have been said.
+command gallerySetQuiet pQuiet
+   put pQuiet into sQuiet
+end gallerySetQuiet
+
+function galleryLastMessage
+   return sLastMessage
+end galleryLastMessage
+
+function galleryReady
+   return sListed is true
+end galleryReady
