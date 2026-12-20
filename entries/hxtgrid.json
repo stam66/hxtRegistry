@@ -1,0 +1,47 @@
+{
+  "id": "hxtgrid",
+  "name": "hxtGrid",
+  "summary": "Grid widget for HyperXTalk: a table / list view that also serves as a tree, tab bar, carousel and popup menu",
+  "type": "widget",
+  "author": {
+    "name": "Stam Kapetanakis",
+    "github": "stam66"
+  },
+  "repo": "stam66/hxtGrid",
+  "license": "GPL-3.0",
+  "version": "0.3.0",
+  "ref": "v0.3.0",
+  "platforms": [
+    "mac"
+  ],
+  "tags": [
+    "grid",
+    "table",
+    "list",
+    "tree",
+    "tab-bar",
+    "carousel",
+    "menu",
+    "ui"
+  ],
+  "screenshot": "https://raw.githubusercontent.com/stam66/hxtGrid/v0.3.0/hxtGridDemo.hyperxtalk_project/preview.png",
+  "install": "Install the .lce with Tools > Extension Manager. The demo is a project-format stack: unzip it and open it after the widget is installed.",
+  "files": [
+    {
+      "asset": "com.hyperxtalk.widget.hxtgrid.lce",
+      "kind": "extension",
+      "role": "install",
+      "size": 112601,
+      "sha256": "0879932bbb24be151495b139e3ac30501ebcfe2d794fde1f0fd1051d28ce597a",
+      "label": "hxtGrid widget"
+    },
+    {
+      "asset": "hxtGridDemo.hyperxtalk_project.zip",
+      "kind": "archive",
+      "role": "demo",
+      "size": 173405,
+      "sha256": "c4f9d57ed5a50f4b9b5cde89f2639cbdc3485e85143f0e48349466c08de029c1",
+      "label": "Demo (project-format stack, zipped)"
+    }
+  ]
+}
