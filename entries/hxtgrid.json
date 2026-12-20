@@ -9,8 +9,8 @@
   },
   "repo": "stam66/hxtGrid",
   "license": "GPL-3.0",
-  "version": "0.3.0",
-  "ref": "v0.3.0",
+  "version": "0.3.1",
+  "ref": "v0.3.1",
   "platforms": [
     "mac"
   ],
@@ -31,8 +31,8 @@
       "asset": "com.hyperxtalk.widget.hxtgrid.lce",
       "kind": "extension",
       "role": "install",
-      "size": 112601,
-      "sha256": "0879932bbb24be151495b139e3ac30501ebcfe2d794fde1f0fd1051d28ce597a",
+      "size": 119502,
+      "sha256": "2117fe3e00d0aa46de9eb016342fa07260756dfc1d497da52ea0317131a23849",
       "label": "hxtGrid widget"
     },
     {
@@ -42,6 +42,30 @@
       "size": 321132,
       "sha256": "0080a8c140d67ed5355f26183466c8e3c653adeb1f7332b6c17c6858eb99579b",
       "label": "Demo (project-format stack, zipped)"
+    }
+  ],
+  "history": [
+    {
+      "version": "0.3.0",
+      "ref": "v0.3.0",
+      "files": [
+        {
+          "asset": "com.hyperxtalk.widget.hxtgrid.lce",
+          "kind": "extension",
+          "role": "install",
+          "size": 112601,
+          "sha256": "0879932bbb24be151495b139e3ac30501ebcfe2d794fde1f0fd1051d28ce597a",
+          "label": "hxtGrid widget"
+        },
+        {
+          "asset": "hxtGridDemo.hyperxtalk_project.zip",
+          "kind": "archive",
+          "role": "demo",
+          "size": 321132,
+          "sha256": "0080a8c140d67ed5355f26183466c8e3c653adeb1f7332b6c17c6858eb99579b",
+          "label": "Demo (project-format stack, zipped)"
+        }
+      ]
     }
   ]
 }
