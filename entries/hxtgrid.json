@@ -24,7 +24,7 @@
     "menu",
     "ui"
   ],
-  "screenshot": "https://raw.githubusercontent.com/stam66/hxtGrid/v0.3.0/hxtGridDemo.hyperxtalk_project/preview.png",
+  "screenshot": "https://raw.githubusercontent.com/stam66/hxtGrid/71bdc562e1c6010833e15aa75b1f44db1575abc1/hxtGridDemo.hyperxtalk_project/preview.png",
   "install": "Install the .lce with Tools > Extension Manager. The demo is a project-format stack: unzip it and open it after the widget is installed.",
   "files": [
     {
